@@ -856,6 +856,8 @@
   }
   document.addEventListener('pointerdown', ev => { if (!$('iaGlobo').hidden && ev.target !== fab && !fab.contains(ev.target)) ocultarGlobo(); }, true);
   window.addEventListener('scroll', () => { if (!$('iaGlobo').hidden && Math.abs(window.scrollY - yGlobo) > 24) ocultarGlobo(); }, { passive: true });
+  // V07b: mientras la lista se desplaza el botón queda translúcido (deja leer lo de atrás); vuelve a sólido al detenerse.
+  let tMov; window.addEventListener('scroll', () => { fab.classList.add('mov'); clearTimeout(tMov); tMov = setTimeout(() => fab.classList.remove('mov'), 250); }, { passive: true });
   let enHoy = $('v-hoy').classList.contains('on');
   new MutationObserver(() => { const on = $('v-hoy').classList.contains('on'); if (on && !enHoy) mostrarGlobo(); if (!on) ocultarGlobo(); enHoy = on; }).observe($('v-hoy'), { attributes: true, attributeFilter: ['class'] });
   mostrarGlobo();

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#15171b">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -156,12 +157,14 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 /* V07: micrófono flotante en Hoy: globo, capa con degradado sobre Hoy, caja de 3 líneas, barras sobre el ícono */
 #iaFab.rec{background:var(--r);border-color:var(--r);color:#fff}
 #iaFab.capa{z-index:16}
-#iaGlobo{position:fixed;right:calc(max(16px,calc((100vw - 640px)/2 + 16px)) + 72px);bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 12px + 9px);z-index:5;max-width:calc(100vw - 120px);background:var(--ink);color:#0c1a10;font:600 15px/1.3 Barlow;padding:10px 12px;border-radius:14px;box-shadow:0 6px 18px #000a;pointer-events:none}
-#iaGlobo::after{content:"";position:absolute;right:-7px;top:50%;margin-top:-7px;border:7px solid transparent;border-left-color:var(--ink);border-right:0}
-#iaCapa{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column;background:linear-gradient(to top,rgba(0,0,0,.9) 0,rgba(0,0,0,.86) 38%,rgba(0,0,0,0) 78%)}
+#iaFab{transition:opacity .15s}
+#iaFab.mov:not(.capa):not(.rec){opacity:.3}
+#iaGlobo{position:fixed;right:calc(max(16px,calc((100vw - 640px)/2 + 16px)) + 68px);bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 12px);z-index:5;max-width:calc(100vw - 100px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--ink);color:#0c1a10;font:600 13px/16px Barlow;padding:5px 9px;border-radius:10px;box-shadow:0 4px 12px #000a;pointer-events:none}
+#iaGlobo::after{content:"";position:absolute;right:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-left-color:var(--ink);border-right:0}
+#iaCapa{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column}
 #iaCapa[hidden],#iaGlobo[hidden],#iaCapa [hidden]{display:none!important}
-#iaCapaArriba{flex:1}
-.iaCapaIn{width:100%;max-width:640px;margin:0 auto;padding:0 16px calc(64px + var(--safe-b) + var(--timerH,72px) + 12px)}
+#iaCapaArriba{flex:1;background:linear-gradient(to top,rgba(0,0,0,.95) 0,rgba(0,0,0,.6) 40px,rgba(0,0,0,0) 110px)}
+.iaCapaIn{width:100%;background:rgba(0,0,0,.95);padding:0 max(16px,calc((100vw - 640px)/2 + 16px)) calc(64px + var(--safe-b) + var(--timerH,72px) + 12px)}
 #iaCapaResp{margin:0 0 10px}
 #iaCapaResp p{margin:0 0 10px}
 #iaCapaResp b.who{display:block;color:var(--g);font:800 18px "Barlow Condensed"}
@@ -169,7 +172,8 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 #iaCapaResp button{min-height:48px}
 #iaCapaEst{margin:0 0 6px;color:var(--ink);font:600 15px Barlow;text-shadow:0 1px 3px #000,0 0 8px #000}
 #iaCapaEst:empty{display:none}
-#iaCapaTxt{height:94px;overflow-y:auto;overscroll-behavior:contain;font:16px/24px Barlow;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--ink);overflow-wrap:anywhere}
+#iaCapaCaja{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#iaCapaTxt{height:72px;overflow-y:auto;overscroll-behavior:contain;font:16px/24px Barlow;padding:0;color:var(--ink);overflow-wrap:anywhere}
 #iaCapaTxt:empty::before{content:attr(data-vacio);color:var(--mute)}
 #iaOndas{height:40px;display:flex;justify-content:flex-end;align-items:center}
 #iaOndas span{width:60px;height:34px;display:flex;justify-content:center;align-items:center;gap:4px}
@@ -241,7 +245,7 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
   <div class="iaCapaIn">
     <div class="box" id="iaCapaResp" hidden><b class="who">IArnold</b><p id="iaCapaRespT" role="status"></p><div class="seg"><button type="button" class="ghost" id="iaDeshacer">Deshacer</button><button type="button" id="iaOtraVez">Otra vez</button></div></div>
     <p id="iaCapaEst" role="status"></p>
-    <div id="iaCapaTxt" aria-live="polite" data-vacio="Habla: aquí aparece lo que dices."></div>
+    <div id="iaCapaCaja"><div id="iaCapaTxt" aria-live="polite" data-vacio="Habla: aquí aparece lo que dices."></div></div>
     <div id="iaOndas" aria-hidden="true"><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
     <div class="iaCapaFila"><button type="button" class="ghost" id="iaCapaCerrar">Cerrar</button></div>
   </div>
