@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, 2026-12-18)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, 2026-12-18)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -21,6 +21,9 @@
    mancuernas*; Flexión en pica*; Dominadas*; Fondos en silla*; Remo sentado
    con banda (vuelve como remo de pie); Puente de glúteo; Bicho muerto (dead
    bug); Saltar la cuerda*.
+   V09 tanda A: +29 ejercicios al final de EJERCICIOS (74 en total), entre ellos
+   dominadas, fondos en silla y saltar la cuerda (ver el bloque V09). Siguen fuera
+   la flexión en pica y el press de hombro sentado con mancuernas.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -134,12 +137,58 @@
     E('pushup', 'Flexiones de brazos', [], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 4, 5], { r: [8, 15] }, 75, 'pri', 'Yb-GsrtBOcA'),
     E('inclinepush', 'Flexiones con manos en el banco', ['banco'], 'empuje_horizontal', ['pecho', 'triceps'], 1, [], [3, 4, 5], { r: [10, 15] }, 60, 'pri', '1Mg8k6WTAtI'),
     E('bridge', 'Puente de glúteo', [], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'uuiN9NRFMBo'),
-    E('deadbug', 'Bicho muerto', [], 'core', ['core'], 1, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'aGy7ilK9rg4')
+    E('deadbug', 'Bicho muerto', [], 'core', ['core'], 1, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'aGy7ilK9rg4'),
+
+    /* V09 tanda A — 29 ejercicios con implementos que ya existían (barra de dominadas,
+       cuerda, silla, banda, mancuernas, kettlebell, banco, peso corporal). PROVISORIOS:
+       elegidos y etiquetados por un chat de trabajo; videos comprobados por oEmbed y
+       miniatura (_trabajo/videos_v09.md), sin revisión del kinesiólogo. Van al final a propósito:
+       el desempate del motor usa el orden del pool. Ante la duda se etiquetó contraindicado:
+       - colgarse de la barra (dominadas, retracción escapular, elevación de rodillas): colgado;
+       - jalón con banda (tirón con el brazo sobre la cabeza) y flexiones con pies en la silla
+         (más carga del hombro en flexión): carga_hombro_flexion, a falta de una etiqueta exacta;
+       - saltos y cuerda: impacto. */
+    // Barra de dominadas y tirón vertical
+    E('pullup', 'Dominadas pronas', ['barra_dominadas'], 'tiron_vertical', ['espalda', 'brazos'], 3, ['colgado'], [3, 3, 4], { r: [4, 8] }, 120, 'pri', '8mhDd9Ahl1M'),
+    E('chinup', 'Dominadas supinas', ['barra_dominadas'], 'tiron_vertical', ['espalda', 'brazos'], 3, ['colgado'], [3, 3, 4], { r: [4, 8] }, 120, 'pri', 'SG_gvhrRokw'),
+    E('negpull', 'Dominadas negativas', ['barra_dominadas'], 'tiron_vertical', ['espalda', 'brazos'], 2, ['colgado'], [3, 3, 4], { r: [3, 5] }, 90, 'pri', '-gWX9XacAl0'),
+    E('scappull', 'Retracción escapular colgado en barra', ['barra_dominadas'], 'tiron_vertical', ['espalda', 'hombros'], 2, ['colgado'], [2, 3, 3], { r: [8, 12] }, 60, 'pri', 'QXZ5vZrjApY'),
+    E('hangknee', 'Elevación de rodillas colgado en barra', ['barra_dominadas'], 'core', ['core'], 2, ['colgado'], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'naR7Qldgxrg'),
+    E('bandpulldown', 'Jalón con banda', ['banda'], 'tiron_vertical', ['espalda', 'brazos'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'cX1AoSUeIwg'),
+    // Cuerda y cardio
+    E('jumprope', 'Saltar la cuerda', ['cuerda'], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [3, 4, 5], { s: 60 }, 45, 'pri', '9X5TFAetIOA'),
+    E('ropealt', 'Saltar la cuerda alternando pies', ['cuerda'], 'cardio', ['cardio', 'piernas'], 2, ['impacto'], [3, 4, 5], { s: 60 }, 45, 'pri', '8l7wgqBGm2k'),
+    E('jumpjack', 'Saltos de tijera', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [1, 2, 3], { s: 30 }, 10, 'cal', 'CcSADh4EbXc'),
+    E('mountain', 'Escaladores', [], 'cardio', ['cardio', 'core'], 1, [], [3, 3, 4], { s: 30 }, 30, 'pri', 'oxxWdKbz6ME'),
+    E('burpee', 'Burpees', [], 'cardio', ['cardio', 'piernas', 'core'], 2, ['impacto'], [3, 3, 4], { r: [6, 10] }, 60, 'pri', 'IYusabTdFEo'),
+    // Silla
+    E('chairdip', 'Fondos en silla', ['silla'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 2, ['fondos'], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'SFqqH-fPawk'),
+    E('chairsquat', 'Sentadilla a la silla', ['silla'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'u6hh6vOgXNI'),
+    E('bulgarian', 'Sentadilla búlgara con pie en la silla', ['silla'], 'zancada', ['piernas', 'gluteos'], 2, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'K57pFJvBoTc', true),
+    E('declinepush', 'Flexiones con pies en la silla', ['silla'], 'empuje_horizontal', ['pecho', 'hombros', 'triceps'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [6, 12] }, 75, 'pri', '4vzeg9wCbtg'),
+    // Piernas: sentadillas y zancadas
+    E('squatjump', 'Sentadilla con salto', [], 'sentadilla', ['piernas', 'gluteos', 'cardio'], 2, ['impacto'], [3, 3, 4], { r: [8, 12] }, 60, 'pri', '2VoHEWxXG4s'),
+    E('wallsit', 'Sentadilla isométrica en la pared', [], 'sentadilla', ['piernas'], 1, [], [2, 3, 4], { s: 40 }, 45, 'pri', '4W6u3Q_Nj2s'),
+    E('sumo', 'Sentadilla sumo con kettlebell', ['kettlebell'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 4, 5], { r: [10, 12] }, 75, 'pri', '5oBuYTJodAw'),
+    E('fwdlunge', 'Zancada hacia adelante', [], 'zancada', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', '1U4ZDHgX5HQ', true),
+    E('walklunge', 'Zancadas caminando con mancuernas', ['mancuernas'], 'zancada', ['piernas', 'gluteos'], 2, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'bG5T65o7wW8', true),
+    E('kbdl', 'Peso muerto con kettlebell', ['kettlebell'], 'bisagra', ['gluteos', 'piernas', 'espalda'], 1, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [10, 12] }, 75, 'pri', 'Jc9KDxhc_68'),
+    E('hipthrust', 'Hip thrust con la espalda en el banco', ['banco'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'fECm0V7ePFk'),
+    // Core
+    E('birddog', 'Perro-pájaro', [], 'core', ['core'], 1, [], [2, 3, 4], { r: [8, 10] }, 30, 'pri', 'rPs38xfvAD0', true),
+    E('pallof', 'Press Pallof con banda', ['banda'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 12] }, 45, 'pri', 'qrjDv2wGL4I', true),
+    // Brazos y espalda
+    E('renegade', 'Remo renegado con mancuernas', ['mancuernas'], 'tiron_horizontal', ['espalda', 'core', 'brazos'], 2, [], [3, 3, 4], { r: [6, 10] }, 75, 'pri', 'U9sM_4Yf0TQ', true),
+    E('hammer', 'Curl martillo con mancuernas', ['mancuernas'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'znTSJ_2zJN0'),
+    E('bandpushdown', 'Extensión de tríceps con banda', ['banda'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'Om22Y8Z5MXo'),
+    // Vuelta a la calma
+    E('hamstr', 'Estiramiento de isquiotibiales sentado', [], 'elongacion', ['piernas'], 1, [], [1, 1, 2], { s: 45 }, 10, 'calma', 'FyNxSg4YyDA', true),
+    E('twist', 'Rotación de columna acostado', [], 'elongacion', ['espalda', 'cadera'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'dLeYkkpDJDc', true)
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v03', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v09', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
