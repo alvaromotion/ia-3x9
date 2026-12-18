@@ -527,7 +527,13 @@
   }
 
   /* ---------- Eventos ---------- */
-  $('iaF').addEventListener('submit', ev => { ev.preventDefault(); if (escuchando || rec) cortarDictado(); const t = $('iaTxt').value; $('iaTxt').value = ''; enviar(t); });
+  $('iaF').addEventListener('submit', ev => {
+    ev.preventDefault(); if (escuchando || rec) cortarDictado(); const t = $('iaTxt').value; $('iaTxt').value = '';
+    // V08: si el texto vino de un dictado, se anota en su entrada qué se envió, qué entendió el parser y qué respondió IArnold.
+    const idp = dicPend; dicPend = null;
+    const pi = idp && t.trim() && !ocupado ? parserInfo(t, entender(t)) : null, n0 = E.ui.length;
+    enviar(t).then(() => { if (pi) tocarDic(idp, e => { e.enviado = t.trim(); e.parser = pi; const m = E.ui.slice(n0).reverse().find(x => x.who === 'a'); e.app = m ? m.t.slice(0, 400) : '(sin respuesta)'; }); });
+  });
   $('iaLog').addEventListener('click', ev => {
     const b = ev.target.closest('button[data-c]'); if (!b) return;
     if (b.dataset.c === 'hoy') { if (panelAbierto) cerrarPanel(); else R.show('hoy'); return; }
@@ -638,16 +644,18 @@
   function vozNavegador() {
     antes = $('iaTxt').value; previo = antes ? antes + ' ' : ''; cancelado = false;
     const r = new SR(); r.lang = 'es-CL'; r.interimResults = true; r.continuous = true;
+    r.__txt = ''; r.__res = [];   // V08: lo que entregó el reconocimiento (para el registro de dictados)
     r.onstart = () => { if (rec === r && !cancelado) grabando(true); };
     r.onresult = ev => {
       if (rec !== r || cancelado) return;
       let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + ' ';
+      r.__txt = t.replace(/\s+/g, ' ').trim(); r.__res = []; for (let i = 0; i < ev.results.length; i++) if (ev.results[i].isFinal) r.__res.push(alts(ev.results[i]));
       const fin = ev.results.length && ev.results[ev.results.length - 1].isFinal;
       $('iaTxt').value = previo + t.replace(/\s+/g, ' ').trim() + (fin ? ' ' : '');
     };
     r.onerror = ev => {
       if (rec !== r) return;
-      const c = ev.error;
+      const c = ev.error; r.__e = c;
       if (c === 'aborted') return;
       if (c === 'not-allowed' || c === 'service-not-allowed') { dictEstado = 'negado'; micMsg(MIC_MSG.negado); $('iaTxt').focus(); return; }
       micMsg(VOZ_ERR[c] || ('No se pudo usar el micrófono (' + c + '). ' + TECLADO));
@@ -656,6 +664,7 @@
       if (rec !== r) return;
       rec = null; grabando(false);
       if ($('iaMicMsg').textContent === ACTIVANDO) micMsg('');
+      if (!cancelado && (r.__txt || (r.__e && r.__e !== 'aborted'))) dicPend = guardarDic(nuevaDic({ donde: 'IArnold', motor: 'Chrome', final: r.__txt, resultados: r.__res, error: r.__e || null, app: r.__txt ? '(sin enviar)' : $('iaMicMsg').textContent }));
     };
     rec = r; micMsg(ACTIVANDO);
     try { r.start(); } catch (e) { rec = null; micMsg('No se pudo activar el micrófono. ' + DICTA); $('iaTxt').focus(); }
@@ -689,6 +698,7 @@
   const NO_ENTENDI = 'No te entendí. Dime, por ejemplo: “cambia el segundo por uno de piernas”.';
   const ESCUCHO = 'Te escucho… toca el micrófono para enviar.';
   let capaOn = false, capaModo = null, capaRec = false, capaFin = false, procesando = false;
+  let crudo = [], motorCapa = '', dicActual = null, dicPend = null, dicClaude = [];   // V08: registro de dictados
   let segs = [], parcial = '', previoCapa = '', tSil = null, tCalma = null, tGlobo = null, yGlobo = 0;
   const capa = $('iaCapa'), fab = $('iaFab');
   const nCmp = s => norm(s).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -722,10 +732,11 @@
     if (capaModo === 'sr' && rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
     else if (capaModo === 'dict' && dict) { cancelado = true; dict.stop().catch(() => { }); }
     capaGrabando(false); capaModo = null;
+    if (dicActual) { despues(dicActual, 'Cerrar'); dicActual = null; }
     capaOn = false; capa.hidden = true; fab.classList.remove('capa');
     fab.focus({ preventScroll: true });   // Hoy queda en el mismo scroll
   }
-  function nuevaEscucha() { segs = []; parcial = ''; previoCapa = ''; capaFin = false; mostrarTexto(''); responder(''); }
+  function nuevaEscucha() { segs = []; crudo = []; parcial = ''; previoCapa = ''; capaFin = false; mostrarTexto(''); responder(''); dicActual = null; $('iaMal').hidden = true; }
   const vozCapa = () => (dictEstado === 'fuera' && !!SR) || (dictEstado === 'ok' && !!dict);
   function sinVoz(msg) {   // salida escrita: el panel de siempre con el campo y el aviso
     if (capaOn) cerrarCapa();
@@ -739,7 +750,7 @@
   function escucharCapa() {
     if (rec || escuchando || procesando) return;   // un solo reconocimiento a la vez
     if (dictEstado === 'ok' && dict) {
-      capaModo = 'dict'; cancelado = false;
+      capaModo = 'dict'; cancelado = false; motorCapa = 'Claude';
       dict.start().catch(e => {
         const c = e && e.code;
         if (c === 'not_granted') { dictEstado = 'negado'; sinVoz(MIC_MSG.negado); }
@@ -747,23 +758,24 @@
       });
       abrirCapa(); nuevaEscucha(); estadoCapa(ACTIVANDO); return;
     }
+    motorCapa = 'Chrome';
     const r = new SR(); r.lang = 'es-CL'; r.interimResults = true; r.continuous = true; r.maxAlternatives = ALTERNATIVAS;
     r.onstart = () => { if (rec === r) capaGrabando(true); };
     r.onsoundstart = r.onspeechstart = () => { if (rec === r) hablando(true); };
     r.onsoundend = r.onspeechend = () => { if (rec === r) { clearTimeout(tCalma); capa.classList.remove('habla'); } };
     r.onresult = ev => {
       if (rec !== r) return;
-      const fin = []; let p = '';
+      const fin = [], cr = []; let p = '';
       for (let i = 0; i < ev.results.length; i++) {
         const x = ev.results[i];
         if (!x.isFinal) { p += x[0].transcript + ' '; continue; }
         const as = []; for (let j = 0; j < x.length; j++) if (x[j] && x[j].transcript && x[j].transcript.trim()) as.push(x[j].transcript.trim());
         if (!as.length) continue;
         const ya = fin.map(a => a[0]).join(' ');
-        if (fin.length && nCmp(as[0]).startsWith(nCmp(ya))) fin.length = 0;   // Android: finales acumulados → reemplaza
-        fin.push(as);
+        if (fin.length && nCmp(as[0]).startsWith(nCmp(ya))) { fin.length = 0; cr.length = 0; }   // Android: finales acumulados → reemplaza
+        fin.push(as); cr.push(alts(x));   // V08: cada final con todas sus alternativas y su confianza, tal como llegaron
       }
-      segs = fin; parcial = p.replace(/\s+/g, ' ').trim(); trasResultado();
+      segs = fin; crudo = cr; parcial = p.replace(/\s+/g, ' ').trim(); trasResultado();
     };
     r.onerror = ev => {
       if (rec !== r) return;
@@ -776,7 +788,7 @@
     r.onend = () => {
       if (rec !== r) return;
       rec = null; capaGrabando(false);
-      if (r.__err && !textoCapa()) { const m = $('iaCapaEst').textContent; estadoCapa(''); capaFin = true; responder(m || 'No escuché nada. Toca «Otra vez» y habla.'); return; }
+      if (r.__err && !textoCapa()) { const m = $('iaCapaEst').textContent; estadoCapa(''); capaFin = true; responder(m || 'No escuché nada. Toca «Otra vez» y habla.'); regCapa({ error: r.__err, app: m || 'No escuché nada.' }); return; }
       procesarCapa();
     };
     rec = r; capaModo = 'sr';
@@ -802,7 +814,7 @@
     if (capaFin || !capaOn) return;
     capaFin = true; estadoCapa('');
     const ops = opciones();
-    if (!ops.length) { responder('No escuché nada. Toca «Otra vez» y habla.'); return; }
+    if (!ops.length) { responder('No escuché nada. Toca «Otra vez» y habla.'); regCapa({ app: 'No escuché nada.' }); return; }
     // Se queda con la opción que el parser entiende mejor (un cambio con grupo o ejercicio gana a uno sin ellos); empate: la primera.
     let elegido = ops[0], en = null, nota = -1;
     for (const o of ops) {
@@ -810,17 +822,19 @@
       if (n > nota) { elegido = o; en = x; nota = n; }
     }
     mostrarTexto(elegido);
-    if (!en) { responder(NO_ENTENDI); return; }
-    if (en.tipo === 'preguntar') { responder(en.t); return; }
-    if (ocupado) { responder('IArnold está respondiendo otro mensaje. Toca «Otra vez» en un momento.'); return; }
+    const reg = x => regCapa(Object.assign({ elegido, parser: parserInfo(elegido, en) }, x));   // V08
+    if (!en) { responder(NO_ENTENDI); reg({ app: 'No entendió: no cambió nada.' }); return; }
+    if (en.tipo === 'preguntar') { responder(en.t); reg({ app: en.t }); return; }
+    if (ocupado) { const t = 'IArnold está respondiendo otro mensaje. Toca «Otra vez» en un momento.'; responder(t); reg({ app: t }); return; }
     procesando = true; ultimo = null; estadoCapa('IArnold está en eso…');
     try { await enviar(elegido); } finally { procesando = false; estadoCapa(''); }
+    let resp, des = false;
+    if (en.tipo === 'pauta') { const m = E.ui[E.ui.length - 1]; resp = m && m.who === 'a' ? m.t : 'Listo.'; }
+    else if (ultimo && ultimo.ok) { resp = 'Cambié el ' + ORD_CORTO(ultimo.pos) + ': ' + (idx[ultimo.de]?.nombre || ultimo.de) + ' → ' + (idx[ultimo.a]?.nombre || ultimo.a) + ' (' + ultimo.dos + '). Solo por hoy.'; des = true; }
+    else resp = 'No cambié nada. ' + (ultimo && ultimo.motivo ? ultimo.motivo : '');
+    reg({ app: resp });
     if (!capaOn) return;
-    if (en.tipo === 'pauta') { const m = E.ui[E.ui.length - 1]; responder(m && m.who === 'a' ? m.t : 'Listo.'); return; }
-    if (ultimo && ultimo.ok) {
-      responder('Cambié el ' + ORD_CORTO(ultimo.pos) + ': ' + (idx[ultimo.de]?.nombre || ultimo.de) + ' → ' + (idx[ultimo.a]?.nombre || ultimo.a) + ' (' + ultimo.dos + '). Solo por hoy.', true);
-      verCambio();
-    } else responder('No cambié nada. ' + (ultimo && ultimo.motivo ? ultimo.motivo : ''));
+    responder(resp, des); if (des) verCambio();
   }
   // Deja la fila cambiada arriba, sobre la parte transparente de la capa.
   function verCambio() {
@@ -831,9 +845,10 @@
   }
   async function deshacerCapa() {
     if (procesando || ocupado) return;
-    procesando = true;
+    procesando = true; const id = dicActual;
     try { await enviar('vuelve a la pauta'); } finally { procesando = false; }
     const m = E.ui[E.ui.length - 1]; responder(m && m.who === 'a' ? m.t : 'Listo.');
+    despues(id, 'Deshacer');
   }
   function tocarFab() {
     ocultarGlobo();
@@ -843,7 +858,7 @@
     sinVoz();
   }
   fab.addEventListener('click', tocarFab);
-  $('iaOtraVez').addEventListener('click', () => { if (!capaRec && !procesando) { if (vozCapa()) escucharCapa(); else sinVoz(); } });
+  $('iaOtraVez').addEventListener('click', () => { if (!capaRec && !procesando) { despues(dicActual, 'Otra vez'); if (vozCapa()) escucharCapa(); else sinVoz(); } });
   $('iaDeshacer').addEventListener('click', deshacerCapa);
   $('iaCapaCerrar').addEventListener('click', cerrarCapa);
   $('iaCapaArriba').addEventListener('click', cerrarCapa);
@@ -862,6 +877,79 @@
   new MutationObserver(() => { const on = $('v-hoy').classList.contains('on'); if (on && !enHoy) mostrarGlobo(); if (!on) ocultarGlobo(); enHoy = on; }).observe($('v-hoy'), { attributes: true, attributeFilter: ['class'] });
   mostrarGlobo();
 
+  /* ---------- V08: registro de dictados, solo en este teléfono ---------- */
+  // Los registros que ya existían no guardan lo dictado: 'iarnold.registro.v1' (rutinas) e 'iarnold.cambios.v1' (cambios) guardan
+  // ids, y dentro de Claude van primero a la base de la cuenta. Este va SOLO a localStorage: nunca a la base ni a un servidor.
+  const KEY_DIC = 'iarnold.dictados.v1', TOPE_DIC = 150;
+  function leerDic() { try { const l = JSON.parse(localStorage.getItem(KEY_DIC) || '[]'); return Array.isArray(l) ? l : []; } catch { return []; } }
+  function escribirDic(l) { try { localStorage.setItem(KEY_DIC, JSON.stringify(l.slice(-TOPE_DIC))); } catch { } }
+  function nuevaDic(x) { return Object.assign({ id: 'd' + Date.now() + Math.floor(Math.random() * 1000), en: new Date().toISOString(), donde: '', motor: '', final: '', resultados: [], error: null, elegido: null, parser: null, app: '', despues: [], mal: false }, x); }
+  function guardarDic(e) { const l = leerDic(); l.push(e); escribirDic(l); renderDic(); return e.id; }
+  function tocarDic(id, f) { if (!id) return null; const l = leerDic(), e = l.find(x => x.id === id); if (!e) return null; f(e); escribirDic(l); renderDic(); return e; }
+  function despues(id, que) { tocarDic(id, e => { e.despues = (e.despues || []).concat(que); }); }
+  function alts(x) { const a = []; for (let j = 0; j < x.length; j++) if (x[j]) a.push({ t: String(x[j].transcript || '').trim(), c: typeof x[j].confidence === 'number' ? Math.round(x[j].confidence * 1000) / 1000 : null }); return { n: x.length, a }; }
+  function parserInfo(t, en) {
+    const l = limpiar(t), p = { limpio: l !== norm(t).trim() ? l : null, tipo: en ? en.tipo : 'no entendió' };
+    if (en && en.pc) { const pc = en.pc; Object.assign(p, { posicion: pc.posicion, actual: pc.actual ? idx[pc.actual]?.nombre || pc.actual : null, foco: pc.foco, nuevo: pc.nuevo ? idx[pc.nuevo]?.nombre || pc.nuevo : null, zonas: pc.zonas }); }
+    return p;
+  }
+  function regCapa(x) {
+    dicActual = guardarDic(nuevaDic(Object.assign({ donde: 'Hoy', motor: motorCapa, final: textoCapa(), resultados: crudo.length ? crudo.slice() : segs.map(a => ({ n: a.length, a: a.map(t => ({ t, c: null })) })) }, x)));
+    pintarMal(false); $('iaMal').hidden = false;
+  }
+  function pintarMal(on) { const b = $('iaMal'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? '✓ Marcado' : 'Lo escribió mal'; }
+  $('iaMal').addEventListener('click', () => {
+    const e = tocarDic(dicActual, x => { x.mal = !x.mal; x.despues = (x.despues || []).concat(x.mal ? 'Marcó «lo escribió mal»' : 'Quitó la marca'); });
+    if (e) pintarMal(e.mal);
+  });
+  const dd = n => String(n).padStart(2, '0');
+  const hora = iso => { const d = new Date(iso); return dd(d.getDate()) + '-' + dd(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + dd(d.getHours()) + ':' + dd(d.getMinutes()) + ':' + dd(d.getSeconds()); };
+  const conf = c => typeof c === 'number' ? c.toFixed(3).replace('.', ',') : 'sin confianza';
+  function textoDic() {
+    const l = leerDic(), m = l.filter(e => e.mal).length;
+    const out = ['Dictados de IArnold: ' + l.length + ' (' + m + ' marcado' + (m === 1 ? '' : 's') + ' «lo escribió mal»). Copiado el ' + hora(new Date().toISOString()) + '.'];
+    l.forEach((e, i) => {
+      const r = ['', '#' + (i + 1) + ' · ' + hora(e.en) + ' · ' + e.donde + ' · reconocimiento: ' + e.motor + (e.mal ? ' · MARCADO: LO ESCRIBIÓ MAL' : '')];
+      r.push('Texto final: «' + (e.final || '') + '»');
+      (e.resultados || []).forEach((s, k) => r.push('Final ' + (k + 1) + ' (' + s.n + (s.n === 1 ? ' alternativa' : ' alternativas') + '): ' + s.a.map((a, j) => (j + 1) + ') «' + a.t + '» (' + conf(a.c) + ')').join(' | ')));
+      if (e.error) r.push('Error del reconocimiento: ' + e.error);
+      if (e.elegido != null && e.elegido !== e.final) r.push('Elegido para el parser: «' + e.elegido + '»');
+      if (e.enviado != null) r.push('Enviado: «' + e.enviado + '»');
+      const p = e.parser;
+      if (p) r.push('Parser: ' + p.tipo + (p.limpio ? ' · leyó «' + p.limpio + '»' : '') + (p.posicion != null ? ' · posición ' + p.posicion : '') + (p.actual ? ' · ejercicio nombrado ' + p.actual : '') + (p.foco && p.foco.length ? ' · foco ' + p.foco.join(', ') : '') + (p.nuevo ? ' · pidió ' + p.nuevo : '') + (p.zonas && p.zonas.length ? ' · zona ' + p.zonas.join(', ') : ''));
+      r.push('App: ' + (e.app || '—'));
+      r.push('Después: ' + ((e.despues || []).join(', ') || 'nada'));
+      out.push(r.join('\n'));
+    });
+    return out.join('\n');
+  }
+  function renderDic() {
+    const l = leerDic(), m = l.filter(e => e.mal).length;
+    $('iaDicN').textContent = l.length ? 'Dictados guardados en este teléfono: ' + l.length + (m ? ' (' + m + (m === 1 ? ' marcado' : ' marcados') + ' «lo escribió mal»)' : '') + '. No salen de aquí hasta que los copias.' : 'Dictados guardados en este teléfono: ninguno todavía.';
+    $('iaDicCopiar').disabled = !l.length;
+  }
+  function dicMsg(t) { $('iaDicMsg').textContent = t || ''; }
+  $('iaDicCopiar').addEventListener('click', async () => {
+    const t = textoDic(), n = leerDic().length, a = $('iaDicTxt');
+    a.value = t; a.hidden = false;
+    let ok = false;
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(t); ok = true; } } catch { }
+    if (ok) dicMsg('Copiado: ' + n + (n === 1 ? ' dictado' : ' dictados') + '. Pégalo en el chat. Abajo está el mismo texto.');
+    else { dicMsg('No pude copiarlo solo. Mantén el dedo sobre el texto de abajo, elige «Seleccionar todo» y «Copiar».'); a.focus(); a.select(); }
+  });
+  let tVaciar = null;
+  $('iaDicVaciar').addEventListener('click', () => {
+    const b = $('iaDicVaciar'), n = leerDic().length;
+    if (!b.classList.contains('ojo')) {
+      if (!n) { dicMsg('No hay dictados que vaciar.'); return; }
+      b.classList.add('ojo'); b.textContent = '¿Borrar ' + n + '? Toca otra vez'; clearTimeout(tVaciar);
+      tVaciar = setTimeout(() => { b.classList.remove('ojo'); b.textContent = 'Vaciar'; }, 4000); return;
+    }
+    clearTimeout(tVaciar); b.classList.remove('ojo'); b.textContent = 'Vaciar';
+    try { localStorage.removeItem(KEY_DIC); } catch { }
+    $('iaDicTxt').hidden = true; $('iaDicTxt').value = ''; renderDic(); dicMsg('Registro de dictados vaciado.');
+  });
+
   /* ---------- Arranque ---------- */
   async function capacidades() {
     if (!C || !C.use) { sinClaude = true; aviso(MODO_LOCAL); dictEstado = 'fuera'; return; }
@@ -872,7 +960,7 @@
       dict = d; dictEstado = 'ok'; if (cargando) micMsg('Listo: toca el micrófono para dictar.');
       // V07: si el dictado lo abrió la capa de Hoy, el texto va a la capa (sin verificar con el dictado real de Claude).
       d.onPartial(({ text }) => { if (capaModo === 'dict') { if (!capaFin) { parcial = String(text || ''); trasResultado(); } return; } if (!cancelado) $('iaTxt').value = previo + text; });
-      d.onFinal(({ text }) => { if (capaModo === 'dict') { if (!capaFin && String(text || '').trim()) { segs.push([String(text).trim()]); parcial = ''; trasResultado(); } return; } if (!cancelado) { previo = previo + text + ' '; $('iaTxt').value = previo; } });
+      d.onFinal(({ text }) => { if (capaModo === 'dict') { if (!capaFin && String(text || '').trim()) { segs.push([String(text).trim()]); parcial = ''; trasResultado(); } return; } if (!cancelado) { previo = previo + text + ' '; $('iaTxt').value = previo; dicClaude.push(String(text || '').trim()); } });
       d.onState(({ state, reason }) => {
         arrancando = 0;
         if (capaModo === 'dict') {
@@ -880,11 +968,12 @@
           const estaba = capaRec; capaGrabando(false); capaModo = null;
           if (capaFin || dictEstado === 'negado') return;
           if (textoCapa()) procesarCapa();
-          else { capaFin = true; responder(estaba ? 'No escuché nada. Toca «Otra vez» y habla.' : 'El dictado se detuvo antes de empezar' + (reason ? ' (' + (MOTIVO[reason] || reason) + ')' : '') + '. Toca «Otra vez».'); }
+          else { capaFin = true; const t = estaba ? 'No escuché nada. Toca «Otra vez» y habla.' : 'El dictado se detuvo antes de empezar' + (reason ? ' (' + (MOTIVO[reason] || reason) + ')' : '') + '. Toca «Otra vez».'; responder(t); regCapa({ error: reason || 'sin texto', app: t }); }
           return;
         }
-        if (state === 'listening') { if (!cancelado) grabando(true); return; }
+        if (state === 'listening') { if (!cancelado) { grabando(true); dicClaude = []; } return; }
         const estaba = escuchando; grabando(false);
+        if (estaba && !cancelado && dicClaude.join('')) { const f = dicClaude.join(' ').trim(); dicPend = guardarDic(nuevaDic({ donde: 'IArnold', motor: 'Claude', final: f, resultados: dicClaude.map(t => ({ n: 1, a: [{ t, c: null }] })), app: '(sin enviar)' })); dicClaude = []; }
         if (dictEstado === 'negado') return;
         if (cancelado || reason === 'stopped' || reason === 'viewer_stopped' || !reason) { if ($('iaMicMsg').textContent === ACTIVANDO) micMsg(''); }
         else micMsg('El dictado se detuvo' + (estaba ? '' : ' antes de empezar') + ' (' + (MOTIVO[reason] || reason) + '). Toca el micrófono para seguir.');
@@ -900,7 +989,7 @@
     $('iaPerfil').textContent = perfil.etiqueta + ' · ' + rs;
     if (E.sesion && !sesiones.some(s => s.id === E.sesion.id)) sesiones.push(E.sesion);
     C?.hot?.snapshot?.(() => E);
-    render(); capacidades(); cargarRegistro();
+    render(); renderDic(); capacidades(); cargarRegistro();
   }
 
   C?.hot?.ready ? C.hot.ready(start) : start(C?.hot?.data ?? {});

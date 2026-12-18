@@ -182,6 +182,10 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 #iaCapa:not(.rec) #iaOndas span{visibility:hidden}
 .iaCapaFila{height:60px;display:flex;align-items:center;justify-content:space-between}
 #iaCapaCerrar{min-height:48px;min-width:48px;background:var(--bg)}
+#iaMal{min-height:48px;margin:0 auto 0 8px;background:var(--bg);color:var(--mute);font-size:15px}
+#iaMal.on{color:var(--r);border-color:var(--r)}
+#iaDic .note{margin-top:0}#iaDic .seg{margin:10px 0 0}#iaDicMsg:empty{display:none}#iaDicVaciar.ojo{color:var(--r);border-color:var(--r)}
+#iaDicTxt{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:13px/1.45 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
 @media(prefers-reduced-motion:no-preference){#iaCapa.habla #iaOndas i{animation:iaOnda .9s ease-in-out infinite}#iaCapa.habla #iaOndas i:nth-child(2){animation-delay:-.3s}#iaCapa.habla #iaOndas i:nth-child(3){animation-delay:-.6s}#iaCapa.habla #iaOndas i:nth-child(4){animation-delay:-.15s}#iaCapa.habla #iaOndas i:nth-child(5){animation-delay:-.45s}#iaCapa.habla #iaOndas i:nth-child(6){animation-delay:-.75s}#iaCapa.habla #iaOndas i:nth-child(7){animation-delay:-.2s}@keyframes iaOnda{0%,100%{height:6px}50%{height:30px}}}
 @media(prefers-reduced-motion:reduce){#iaCapa.habla #iaOndas i{height:18px}#iaCapa.habla #iaOndas i:nth-child(odd){height:28px}}
 @media(max-width:380px){.top h1{font-size:34px}.hero h2{font-size:30px}.row .th{width:52px;height:38px}}
@@ -221,6 +225,7 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
     </form>
     <label class="note" id="iaVozW" hidden><input type="checkbox" id="iaVoz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg> IArnold lee sus respuestas en voz alta</label>
     <p class="note" id="iaReg"></p>
+    <div class="box" id="iaDic"><p class="note" id="iaDicN"></p><div class="seg"><button type="button" id="iaDicCopiar">Copiar dictados</button><button type="button" class="ghost" id="iaDicVaciar">Vaciar</button></div><p class="note" id="iaDicMsg" role="status"></p><textarea id="iaDicTxt" rows="9" readonly hidden aria-label="Texto de los dictados guardados"></textarea></div>
   </section>
 </main>
 
@@ -247,7 +252,7 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
     <p id="iaCapaEst" role="status"></p>
     <div id="iaCapaCaja"><div id="iaCapaTxt" aria-live="polite" data-vacio="Habla: aquí aparece lo que dices."></div></div>
     <div id="iaOndas" aria-hidden="true"><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-    <div class="iaCapaFila"><button type="button" class="ghost" id="iaCapaCerrar">Cerrar</button></div>
+    <div class="iaCapaFila"><button type="button" class="ghost" id="iaCapaCerrar">Cerrar</button><button type="button" class="ghost" id="iaMal" aria-pressed="false" hidden>Lo escribió mal</button></div>
   </div>
 </div>
 <div id="iaGlobo" aria-hidden="true" hidden>Pídeme intercambiar un ejercicio</div>
