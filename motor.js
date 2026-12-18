@@ -74,9 +74,21 @@
     return items;
   }
 
-  function bloqueFijo(cands, elegidos, bloque, objetivo) {
+  /* V10: memoria de lo ya usado. usados = ids de las rutinas anteriores, del más antiguo al más reciente
+     (la página lo saca de su registro de rutinas). Cada aparición suma; las más recientes pesan un poco más.
+     Solo sirve para ORDENAR candidatos ya filtrados: no cambia qué ejercicios pueden entrar. */
+  function pesoUso(pool, usados) {
+    const ok = new Set(pool.EJERCICIOS.map(e => e.id));
+    const lista = (Array.isArray(usados) ? usados : []).filter(id => typeof id === 'string' && ok.has(id));
+    const peso = {};
+    lista.forEach((id, i) => { peso[id] = (peso[id] || 0) + 1 + (i + 1) / lista.length; });
+    return peso;
+  }
+
+  function bloqueFijo(cands, elegidos, bloque, objetivo, uso) {
     const pre = elegidos.filter(e => e.bloque === bloque);
     const resto = cands.filter(e => e.bloque === bloque && !pre.includes(e));
+    if (uso) resto.sort((a, b) => (uso[a.id] || 0) - (uso[b.id] || 0));   // estable: a igual uso, orden del pool
     const items = [];
     for (const e of [...pre, ...resto]) {
       if (total(items) >= objetivo) break;
@@ -88,7 +100,7 @@
   const limpiarMinutos = m => { const n = Math.round(Number(m)); return Number.isFinite(n) ? n : null; };
 
   /* Arma la rutina a partir de la respuesta del modelo (o de una intención local). */
-  function armar(pool, perfil, confirmados, respuesta) {
+  function armar(pool, perfil, confirmados, respuesta, opciones) {
     const avisos = [], descartes = [];
     const idx = porId(pool);
     const r = respuesta && typeof respuesta === 'object' ? respuesta : {};
@@ -110,17 +122,34 @@
       else elegidos.push(idx[id]);
     });
 
+    const uso = pesoUso(pool, opciones && opciones.usados);
     const obj = minutos * 60;
-    const cal = bloqueFijo(cands, elegidos, 'cal', Math.min(10 * 60, Math.max(4 * 60, obj * 0.1)));
-    const calma = bloqueFijo(cands, elegidos, 'calma', Math.min(8 * 60, Math.max(3 * 60, obj * 0.08)));
+    const cal = bloqueFijo(cands, elegidos, 'cal', Math.min(10 * 60, Math.max(4 * 60, obj * 0.1)), uso);
+    const calma = bloqueFijo(cands, elegidos, 'calma', Math.min(8 * 60, Math.max(3 * 60, obj * 0.08)), uso);
     const objPri = obj - total(cal) - total(calma);
     const pri = elegidos.filter(e => e.bloque === 'pri').slice(0, MAX_PRINCIPALES).map(e => ({ e, series: e.series.base, motor: false }));
     if (elegidos.filter(e => e.bloque === 'pri').length > MAX_PRINCIPALES) avisos.push('Dejé ' + MAX_PRINCIPALES + ' ejercicios principales como máximo.');
     // Completa solo con candidatos del foco pedido.
     const extra = cands.filter(e => e.bloque === 'pri' && tocaFoco(e, focos) && !pri.some(p => p.e === e));
+    // V10: el relleno ya no va en el orden del pool. Entre los candidatos válidos (ya filtrados arriba) elige
+    // primero lo menos usado en rutinas anteriores, después lo que usa un implemento confirmado que la rutina
+    // aún no usa, después el patrón menos repetido; a igualdad, el orden del pool.
+    const orden = Object.fromEntries(pool.EJERCICIOS.map((e, i) => [e.id, i]));
+    const confImpl = conf.filter(i => !pool.IMPLEMENTOS.find(x => x.id === i)?.siempre);
+    const siguienteExtra = () => {
+      const patr = {}, usaImpl = new Set();
+      pri.forEach(p => { patr[p.e.patron] = (patr[p.e.patron] || 0) + 1; p.e.implementos.forEach(i => usaImpl.add(i)); });
+      const clave = e => [uso[e.id] || 0, e.implementos.some(i => confImpl.includes(i) && !usaImpl.has(i)) ? 0 : 1, patr[e.patron] || 0, orden[e.id]];
+      let mejor = 0, cm = clave(extra[0]);
+      for (let i = 1; i < extra.length; i++) {
+        const c = clave(extra[i]);
+        for (let k = 0; k < c.length; k++) { if (c[k] !== cm[k]) { if (c[k] < cm[k]) { mejor = i; cm = c; } break; } }
+      }
+      return extra.splice(mejor, 1)[0];
+    };
     ajustar(pri, objPri);
     while (total(pri) < objPri - TOL_SEG && extra.length && pri.length < MAX_PRINCIPALES) {
-      const e = extra.shift();
+      const e = siguienteExtra();
       pri.push({ e, series: e.series.base, motor: true });
       ajustar(pri, objPri);
     }
@@ -158,7 +187,7 @@
     const nuevos = reconocidos.filter(i => !conf.includes(i));
     const cambiaSet = reconocidos.length && (nuevos.length || r.reemplazar_implementos === true);
     const out = { texto: typeof r.texto === 'string' ? r.texto.slice(0, 1500) : '', pendientes: cambiaSet ? reconocidos : null, reemplazar: r.reemplazar_implementos === true, rutina: null };
-    if (!cambiaSet && r.accion === 'armar') out.rutina = armar(pool, perfil, conf, r);
+    if (!cambiaSet && r.accion === 'armar') out.rutina = armar(pool, perfil, conf, r, { usados: estado.usados });
     out.cambio = !cambiaSet && r.accion === 'cambiar' ? sanearCambio(pool, r.cambio) : null;
     return out;
   }

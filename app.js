@@ -121,6 +121,14 @@
     pasarALocal();
   }
 
+  // V10: memoria de lo ya usado para que el motor rote el relleno. Sale del registro de rutinas
+  // (iarnold.registro.v1): ids de las últimas 6 rutinas, de la más antigua a la más reciente.
+  function usadosPrevios() {
+    return sesiones.filter(s => s && s.tipo !== 'cambio' && Array.isArray(s.items))
+      .sort((a, b) => String(a.creada).localeCompare(String(b.creada))).slice(-6)
+      .flatMap(s => s.items.map(i => i && i.id).filter(id => typeof id === 'string'));
+  }
+
   function nuevaSesion(r) {
     const ses = {
       id: 's' + Date.now(), creada: new Date().toISOString(), foco: r.focos || [], minutosPedidos: r.minutosPedidos, minutosEstimados: r.minutosEstimados,
@@ -216,7 +224,11 @@
 
   // Ejercicios contraindicados que la persona nombra: por el NOMBRE del ejercicio, no por el id.
   const VACIAS = new Set(['de', 'con', 'a', 'la', 'el', 'una', 'un', 'en', 'sin', 'del', 'y', 'al', 'por', 'las', 'los']);
-  const ALIAS_PROHIBIDO = { ohp: /press (de )?hombros?|overhead|press (por )?sobre la cabeza/ };
+  const ALIAS_PROHIBIDO = {
+    ohp: /press (de )?hombros?|overhead|press (por )?sobre la cabeza/,
+    // V10: «dominadas» a secas es pedido prohibido; «barra de dominadas» es un implemento y no cuenta.
+    pullup: { test: t => /\bdominadas?\b/.test(t.replace(/\bbarras? (de |para )?(hacer )?(las )?dominadas?\b/g, ' ')) }
+  };
   function prohibidosEn(texto) {
     const t = norm(texto), conf = P.IMPLEMENTOS.map(i => i.id); // el motivo que importa es la restricción, no el implemento
     const bloq = (perfil.restricciones || []).flatMap(r => P.RESTRICCIONES[r]?.bloquea || []);
@@ -438,7 +450,7 @@
       E.ui.push({ who: 'a', t: '¡Inventario a la vista, recluta! Antes de armar, confirma lo que tienes.', pend: true }); return;
     }
     if (hayIntencion) {
-      const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion), notas);
+      const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion, { usados: usadosPrevios() }), notas);
       E.ui.push({ who: 'a', t: ok ? '¡Misión aceptada! Operación sudor en marcha con lo que tienes.' : 'Alto ahí: con lo que tienes no armo eso sin romper las reglas.', n: notas, hoy: ok }); return;
     }
     E.ui.push({ who: 'a', t: 'Estoy en modo sin Claude: entiendo dónde estás, tus implementos, grupos musculares y minutos. Dime, por ejemplo: «estoy en el gimnasio del hotel, hay mancuernas, banco y banda» y después «hombros y pecho, 45 minutos».' });
@@ -452,12 +464,12 @@
     let resp;
     try { resp = await sample.json(msgs, { modelTier: 'quick', cache: false, signal: ctrl.signal }); }
     catch (e) { E.chat.pop(); throw e; }
-    const res = M.aplicarRespuesta(P, perfil, E, resp);
+    const res = M.aplicarRespuesta(P, perfil, Object.assign({}, E, { usados: usadosPrevios() }), resp);
     const notas = {};
     if (resp && resp.accion === 'armar' && resp.intencion) E.ultimaIntencion = { accion: 'armar', intencion: resp.intencion, ejercicios: Array.isArray(resp.ejercicios) ? resp.ejercicios : [] };
     const t = res.texto || '¡Recibido!';
     E.chat.push({ role: 'assistant', content: t });
-    if (oculto && !res.rutina && E.ultimaIntencion) res.rutina = M.armar(P, perfil, E.confirmados, E.ultimaIntencion); // tras confirmar: nunca vuelve a pedir confirmación
+    if (oculto && !res.rutina && E.ultimaIntencion) res.rutina = M.armar(P, perfil, E.confirmados, E.ultimaIntencion, { usados: usadosPrevios() }); // tras confirmar: nunca vuelve a pedir confirmación
     if (res.pendientes && !oculto) { E.pendientes = res.pendientes; E.reemplazar = res.reemplazar; E.ui.push({ who: 'a', t, pend: true }); }
     else if (res.cambio && !oculto) { decir(hacerCambio(res.cambio, res.texto)); return; }   // V05: el motor elige el ejercicio
     else { const ok = ponerRutina(res.rutina, notas); E.ui.push({ who: 'a', t, n: notas, hoy: ok }); }
@@ -499,7 +511,7 @@
       E.ui.push({ who: 'a', t: '¡Arsenal registrado! Ahora dime qué quieres trabajar y cuánto tiempo tienes.' }); render(); return;
     }
     if (sample && !sinClaude) await enviar('Confirmé mis implementos: ' + E.confirmados.join(', ') + '. Arma la rutina de nuevo con lo mismo que pedí.', false);
-    else { const n2 = {}; const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion), n2); E.ui.push({ who: 'a', t: ok ? '¡Misión aceptada! Rutina rearmada con tu arsenal.' : 'Con este arsenal no alcanzo a armar lo que pediste.', n: n2, hoy: ok }); render(); }
+    else { const n2 = {}; const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion, { usados: usadosPrevios() }), n2); E.ui.push({ who: 'a', t: ok ? '¡Misión aceptada! Rutina rearmada con tu arsenal.' : 'Con este arsenal no alcanzo a armar lo que pediste.', n: n2, hoy: ok }); render(); }
   }
 
   async function fotos(files) {
