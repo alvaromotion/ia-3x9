@@ -114,6 +114,10 @@ nav button.on{color:var(--g);background:none}
 .sheet ol,.sheet ul{margin:0;padding-left:1.25em}.sheet li{margin:.35em 0}
 .tip{background:#1f2a22;border-left:3px solid var(--g);padding:10px 12px;border-radius:8px;margin-top:14px;font-size:15px}
 .lib .row{min-height:60px}
+.libg>summary{list-style:none;cursor:pointer}.libg>summary::-webkit-details-marker{display:none}
+.libg>summary h3 small::after{content:" ▾"}.libg:not([open])>summary h3 small::after{content:" ▸"}
+.libg>summary h3{margin-bottom:8px}.libg:not([open])>summary h3{margin-bottom:0}
+.row .nm small .bloq{color:var(--mute);font-style:italic}
 @media(prefers-reduced-motion:no-preference){.sheet>div{animation:up .22s ease-out}@keyframes up{from{transform:translateY(40px);opacity:.4}}
 button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav button:active{transform:none}
 .timer.end>div{animation:pop .5s ease-out 2}@keyframes pop{50%{background:#173a22}}}
@@ -328,7 +332,7 @@ const EX = {
     err:['Cadera caída.','Hombro hundido.','Cuerpo girado hacia el suelo.'],
     easy:'Apoya la rodilla de abajo.',hard:'Levanta la pierna de arriba.',tip:'30 segundos por lado.'}
 };
-Object.assign(EX,window.IARNOLD_FICHAS||{}); // IArnold: fichas de movilidad y de la V03 (fichas.js); Ejercicios sigue mostrando solo las 15
+Object.assign(EX,window.IARNOLD_FICHAS||{}); // IArnold: fichas de movilidad y de la V03 (fichas.js); desde la V10, Ejercicios muestra todo el pool
 
 /* ---------- SESIONES ---------- */
 const WARM = [['halo','10 (5 + 5)'],['squat','10'],['hinge','10'],['plank','20 s']];
@@ -428,9 +432,22 @@ function renderSes(){
   document.getElementById('sesBody').innerHTML=`<div class="hero"><div class="k">${SES[sesSel].t}</div><h2>${SES[sesSel].s}</h2><p>Úsala si quieres repetir o adelantar una sesión. El registro y la rotación se manejan desde Hoy.</p></div>${sessionHTML(sesSel,false)}`;
 }
 
+// V10: Ejercicios muestra todo el pool (leído en vivo de pool.js), agrupado por implemento.
+// Primero los 3 grupos y las 15 de siempre, en su orden; después el resto del pool.
+// La marca «no va con el perfil de ejemplo» la decide motivoRechazo del motor (con todos los implementos).
 function renderLib(){
-  const groups=[['Kettlebell',['goblet','swing','lunge','kbpress','kbrow','halo']],['Barra Z',['rdl','floor','row','ohp','curl']],['Peso corporal',['plank','side','squat','hinge']]];
-  document.getElementById('libBody').innerHTML=groups.map(([g,ids])=>`<h3>${g}</h3><div class="list">${ids.map(id=>row(id,'')).join('')}</div>`).join('');
+  const groups=[['kettlebell',['goblet','swing','lunge','kbpress','kbrow','halo']],['barra_z',['rdl','floor','row','ohp','curl']],['peso_corporal',['plank','side','squat','hinge']]];
+  const P=window.IARNOLD_POOL,M=window.IARNOLD_MOTOR,el=document.getElementById('libBody');
+  if(!P||!M){el.innerHTML=groups.map(([g,ids])=>`<h3>${{kettlebell:'Kettlebell',barra_z:'Barra Z',peso_corporal:'Peso corporal'}[g]}</h3><div class="list">${ids.map(id=>row(id,'')).join('')}</div>`).join('');return}
+  const nom={};P.IMPLEMENTOS.forEach(i=>nom[i.id]=i.nombre);nom.kettlebell='Kettlebell';nom.barra_z='Barra Z';
+  const todos=P.IMPLEMENTOS.map(i=>i.id),mapa=new Map(groups.map(([g,ids])=>[g,ids.slice()]));
+  P.IMPLEMENTOS.forEach(i=>{if(!mapa.has(i.id))mapa.set(i.id,[])});
+  P.EJERCICIOS.forEach(e=>{if(!EX[e.id])return;const g=e.implementos[0]||'peso_corporal';if(!mapa.has(g))mapa.set(g,[]);if(!mapa.get(g).includes(e.id))mapa.get(g).push(e.id)});
+  const porId={};P.EJERCICIOS.forEach(e=>porId[e.id]=e);
+  const fila=id=>{const e=porId[id];return e&&M.motivoRechazo(P,P.PERFIL_EJEMPLO,todos,e)?row(id,'').replace('</small>',` · <span class="bloq">No va con el perfil de ejemplo</span></small>`):row(id,'')};
+  const n=[...mapa.values()].reduce((s,ids)=>s+ids.length,0);
+  el.innerHTML=`<p class="note">Pool provisorio: ${n} ejercicios. El contenido final lo define el kinesiólogo. Toca un grupo para plegarlo.</p>`+
+    [...mapa].filter(([,ids])=>ids.length).map(([g,ids])=>`<details class="libg" open><summary><h3>${esc(nom[g]||g)}<small>${ids.length}</small></h3></summary><div class="list">${ids.map(fila).join('')}</div></details>`).join('');
 }
 
 function renderPlan(){
