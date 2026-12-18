@@ -528,7 +528,11 @@
 
   /* ---------- Eventos ---------- */
   $('iaF').addEventListener('submit', ev => {
-    ev.preventDefault(); if (escuchando || rec) cortarDictado(); const t = $('iaTxt').value; $('iaTxt').value = '';
+    ev.preventDefault();
+    // V08b: si se envía mientras todavía graba, el dictado en curso se guarda aquí (cortarDictado() hace que onend/onState no lo guarden).
+    if (rec && rec.__txt) dicPend = guardarDic(nuevaDic({ donde: 'IArnold', motor: 'Chrome', final: rec.__txt, resultados: rec.__res, error: rec.__e || null, app: '(sin enviar)' }));
+    else if (!rec && escuchando && dicClaude.join('')) { dicPend = guardarDic(nuevaDic({ donde: 'IArnold', motor: 'Claude', final: dicClaude.join(' ').trim(), resultados: dicClaude.map(t => ({ n: 1, a: [{ t, c: null }] })), app: '(sin enviar)' })); dicClaude = []; }
+    if (escuchando || rec) cortarDictado(); const t = $('iaTxt').value; $('iaTxt').value = '';
     // V08: si el texto vino de un dictado, se anota en su entrada qué se envió, qué entendió el parser y qué respondió IArnold.
     const idp = dicPend; dicPend = null;
     const pi = idp && t.trim() && !ocupado ? parserInfo(t, entender(t)) : null, n0 = E.ui.length;
