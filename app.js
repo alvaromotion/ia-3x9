@@ -211,8 +211,12 @@
   const sinNegados = t => norm(t).replace(/\b(no hay|no tengo|no traje|sin|ni)\b[^,.;:]*?(?=[,.;:]|\bhay\b|\btengo\b|$)/g, ' ');
   function implLocal(t) {
     t = sinNegados(t);
-    const mapa = { mat: /\bmat\b|colchoneta/, mancuernas: /mancuerna|pesas sueltas|dumbbell/, kettlebell: /kettlebell|\bkb\b/, barra_z: /barra z\b|barra con discos|\bdiscos\b/, banda: /banda|elastic|\bligas?\b|\bgomas?\b/, banco: /\bbanco|\bbanca\b/, barra_dominadas: /dominada/, cuerda: /cuerda/, silla: /silla/ };
-    return Object.keys(mapa).filter(k => mapa[k].test(t));
+    const mapa = { mat: /\bmat\b|colchoneta/, mancuernas: /mancuerna|pesas sueltas|dumbbell/, kettlebell: /kettlebell|\bkb\b/, barra_z: /barra z\b|barra con discos|\bdiscos\b/, banda: /banda|elastic|\bligas?\b|\bgomas?\b/, banco: /\bbanco|\bbanca\b/, barra_dominadas: /dominada/, cuerda: /cuerda/, silla: /silla/,
+      // V10 tanda B: gimnasio y plaza, parque u hotel
+      maquinas: /maquina/, polea: /polea/, barra_olimpica: /barra olimpica|\brack\b|\bjaula\b/, barras_plaza: /\bbarras\b|paralela|calistenia|barra baja/, trx: /\btrx\b|\banillas?\b|suspension/, escalon: /escalon|escalera|cajon|\bstep\b/ };
+    // V10: «barra olímpica con discos» no es barra Z; «barra(s) de dominadas» no son barras de plaza.
+    const texto = { barra_z: /barras? olimpicas?|\brack\b|\bjaula\b|discos olimpicos/.test(t) && !/barra z\b/.test(t) ? '' : t, barras_plaza: t.replace(/\bbarras? (de |para )?(hacer )?(las )?dominadas?\b/g, ' ') };
+    return Object.keys(mapa).filter(k => mapa[k].test(texto[k] !== undefined ? texto[k] : t));
   }
   // Fuera de casa (o «solo»): lo que nombra reemplaza a lo confirmado.
   const reemplaza = t => /\bsolo\b|estoy en|hotel|gimnasio|\bgym\b|parque|plaza|oficina|edificio|de viaje|fuera de casa|sali de casa|no tengo (la|mis|las)/.test(norm(t));

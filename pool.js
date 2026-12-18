@@ -24,6 +24,8 @@
    V09 tanda A: +29 ejercicios al final de EJERCICIOS (74 en total), entre ellos
    dominadas, fondos en silla y saltar la cuerda (ver el bloque V09). Siguen fuera
    la flexión en pica y el press de hombro sentado con mancuernas.
+   V10 tanda B: +26 ejercicios (100 en total) y 6 implementos nuevos de gimnasio y de plaza,
+   parque u hotel (máquinas, polea, barra olímpica, barras de plaza, TRX, escalón); ver el bloque V10.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -36,7 +38,14 @@
     { id: 'banco', nombre: 'Banco plano' },
     { id: 'barra_dominadas', nombre: 'Barra de dominadas' },
     { id: 'cuerda', nombre: 'Cuerda de saltar' },
-    { id: 'silla', nombre: 'Silla firme' }
+    { id: 'silla', nombre: 'Silla firme' },
+    // V10 tanda B: gimnasio y plaza, parque u hotel
+    { id: 'maquinas', nombre: 'Máquinas guiadas' },
+    { id: 'polea', nombre: 'Polea' },
+    { id: 'barra_olimpica', nombre: 'Barra olímpica con rack' },
+    { id: 'barras_plaza', nombre: 'Barras de plaza o paralelas' },
+    { id: 'trx', nombre: 'TRX o anillas' },
+    { id: 'escalon', nombre: 'Escalón o cajón' }
   ];
 
   /* Etiquetas de contraindicación (qué carga o posición implica el ejercicio). */
@@ -183,12 +192,51 @@
     E('bandpushdown', 'Extensión de tríceps con banda', ['banda'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'Om22Y8Z5MXo'),
     // Vuelta a la calma
     E('hamstr', 'Estiramiento de isquiotibiales sentado', [], 'elongacion', ['piernas'], 1, [], [1, 1, 2], { s: 45 }, 10, 'calma', 'FyNxSg4YyDA', true),
-    E('twist', 'Rotación de columna acostado', [], 'elongacion', ['espalda', 'cadera'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'dLeYkkpDJDc', true)
+    E('twist', 'Rotación de columna acostado', [], 'elongacion', ['espalda', 'cadera'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'dLeYkkpDJDc', true),
+    /* V10 tanda B (2026-12-18): 26 ejercicios con implementos nuevos de gimnasio y de plaza, parque u hotel.
+       PROVISORIOS: los define el kinesiólogo. Ante la duda, contraindicado:
+       - press de hombros en máquina: empuje_sobre_cabeza. Jalón al pecho: carga_hombro_flexion (como el jalón con banda).
+       - sentadilla trasera con barra: carga_hombro_flexion A FALTA DE ETIQUETA EXACTA (sostener la barra en la espalda
+         exige rotación externa y abducción del hombro con carga). Flexiones con TRX: carga_hombro_flexion (inestabilidad).
+       - remo invertido en barra baja: colgado. Fondos y elevación de rodillas en paralelas: fondos (todo el peso en los hombros).
+       - peso muerto con barra: flexion_lumbar_cargada. El implemento nuevo va primero en «implementos». */
+    // Máquinas guiadas
+    E('legpress', 'Prensa de piernas', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 75, 'pri', 'D63zdwUzhXQ'),
+    E('legext', 'Extensión de cuádriceps en máquina', ['maquinas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'DI34ngDC8FU'),
+    E('legcurl', 'Curl femoral en máquina', ['maquinas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'JZtH3nYax5s'),
+    E('chestpress', 'Press de pecho en máquina', ['maquinas'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'N7DjfGB8-xY'),
+    E('machshoulder', 'Press de hombros en máquina', ['maquinas'], 'empuje_vertical', ['hombros', 'triceps'], 1, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'A20O8ZMn190'),
+    // Polea
+    E('latpull', 'Jalón al pecho en polea', ['polea'], 'tiron_vertical', ['espalda', 'brazos'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'x2Y6Mb41zjY'),
+    E('cablerow', 'Remo sentado en polea', ['polea'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'JtTusrYzAos'),
+    E('cablepush', 'Extensión de tríceps en polea', ['polea'], 'aislamiento', ['triceps', 'brazos'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'HAS8uy73HqM'),
+    E('cableface', 'Face pull en polea', ['polea'], 'tiron_horizontal', ['hombros', 'espalda'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'UaZPhyztYNU'),
+    E('cablecurl', 'Curl de bíceps en polea', ['polea'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'OGI2K-Qc2z0'),
+    // Barra olímpica con rack
+    E('backsquat', 'Sentadilla trasera con barra', ['barra_olimpica'], 'sentadilla', ['piernas', 'gluteos', 'core'], 2, ['carga_hombro_flexion'], [3, 4, 5], { r: [6, 10] }, 120, 'pri', 'dsCuiccYNGs'),
+    E('benchpress', 'Press de banca con barra', ['barra_olimpica', 'banco'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 2, [], [3, 4, 5], { r: [6, 10] }, 120, 'pri', 'xxVztNVtoSE'),
+    E('deadlift', 'Peso muerto convencional con barra', ['barra_olimpica'], 'bisagra', ['gluteos', 'piernas', 'espalda'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', '1-UFXJeP564'),
+    E('bbhipthrust', 'Hip thrust con barra', ['barra_olimpica', 'banco'], 'bisagra', ['gluteos', 'piernas'], 2, [], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'tu3w5HbLgoU'),
+    // Barras de plaza o paralelas
+    E('barpush', 'Flexiones inclinadas con manos en la barra', ['barras_plaza'], 'empuje_horizontal', ['pecho', 'triceps'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '5_qX6X_E-fM'),
+    E('invrow', 'Remo invertido en barra baja', ['barras_plaza'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['colgado'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'GUJ8lC8aA7w'),
+    E('pardip', 'Fondos en paralelas', ['barras_plaza'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 3, ['fondos'], [3, 3, 4], { r: [6, 10] }, 90, 'pri', 'DcS44T6Y5GQ'),
+    E('parknee', 'Elevación de rodillas en paralelas', ['barras_plaza'], 'core', ['core'], 2, ['fondos'], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'DXBxJtzs4ws'),
+    // TRX o anillas
+    E('trxrow', 'Remo con TRX', ['trx'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'ayczi-0DrAU'),
+    E('trxsquat', 'Sentadilla con TRX', ['trx'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'oV4C7bt2JgA'),
+    E('trxpush', 'Flexiones con TRX', ['trx'], 'empuje_horizontal', ['pecho', 'triceps', 'core'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'eN2NdqBxBPg'),
+    E('trxcurl', 'Curl de bíceps con TRX', ['trx'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'kW8_aI8z7rE'),
+    // Escalón o cajón
+    E('stepup', 'Subida al escalón', ['escalon'], 'zancada', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'y6bVbtICZ7I', true),
+    E('stepdown', 'Bajada controlada del escalón', ['escalon'], 'zancada', ['piernas', 'gluteos'], 1, [], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'X0QRvoKJEkc', true),
+    E('calfraise', 'Elevación de talones en escalón', ['escalon'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'PyD1G3P7ml4'),
+    E('calfstretch', 'Estiramiento de pantorrilla en escalón', ['escalon'], 'elongacion', ['piernas'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'gTv3p0hostM', true)
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v09', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v10', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
