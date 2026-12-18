@@ -1,0 +1,640 @@
+/* IArnold — agente sobre la app «Rutina en casa» (V03). El modelo propone; motor.js decide.
+   Lógica tomada de la V02 (_v02_interfaz_propia/app.js); ahora pinta en la pestaña #v-ia
+   y cada rutina armada queda en «Hoy» (st.ia de la app, vía window.RUTINA). */
+{
+  const P = window.IARNOLD_POOL, M = window.IARNOLD_MOTOR, perfil = P.PERFIL_EJEMPLO;
+  const R = window.RUTINA;
+  const C = window.claude;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const idx = Object.fromEntries(P.EJERCICIOS.map(e => [e.id, e]));
+  const nomImpl = id => P.IMPLEMENTOS.find(i => i.id === id)?.nombre || id;
+  const KEY = 'iarnold.registro.v1';
+  const SIN_CLAUDE = ['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled'];
+  const CASA_PAUTA = ['kettlebell', 'barra_z'];     // implementos de la pauta del kinesiólogo (ficticia)
+  const MODO_LOCAL = 'Modo sin Claude: IArnold responde con textos fijos y el motor arma igual.';
+
+  let E;                       // estado de la conversación (se guarda con hot.snapshot)
+  let sample = null, sinClaude = false, dict = null, tts = null, db = null, uid = null;
+  let sesiones = [], usarLocal = false, ocupado = false, ctrl = null, cola = Promise.resolve();
+  let panelAbierto = false;
+  const KEY_CAM = 'iarnold.cambios.v1';   // V05: cambios de la pauta (registro aparte: no son rutinas)
+  let cambiosReg = [];
+
+  /* ---------- Texto normalizado (sin tildes) ---------- */
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/pesas? rusas?/g, 'kettlebell');
+
+  /* ---------- Render del chat ---------- */
+  function aviso(t) { $('iaAviso').textContent = t || (sinClaude ? MODO_LOCAL : ''); }
+
+  function notasHTML(n) {
+    const li = [];
+    (n.descartes || []).forEach(d => li.push('El motor sacó <b>' + esc(d.nombre) + '</b>: ' + esc(d.motivo)));
+    (n.fuera || []).forEach(d => li.push('Salió de la rutina <b>' + esc(d.nombre) + '</b>: ' + esc(d.motivo)));
+    (n.avisos || []).forEach(a => li.push(esc(a)));
+    if (n.resumen) li.push(esc(n.resumen));
+    return li.length ? '<ul class="note">' + li.map(x => '<li>' + x + '</li>').join('') + '</ul>' : '';
+  }
+
+  function abajo() {
+    if (panelAbierto) { const b = $('iaPBody'); b.scrollTop = b.scrollHeight; return; }
+    if (R.cur === 'ia') window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function renderLog() {
+    $('iaLog').innerHTML = E.ui.map((m, i) => {
+      if (m.who === 'u') return '<div class="box yo">' + esc(m.t) + '</div>';
+      let h = '<div class="box"><b class="who">IArnold</b>' + esc(m.t) + notasHTML(m.n || {});
+      if (m.pend && i === E.ui.length - 1 && E.pendientes) {
+        h += '<p class="note">Reconocí: ' + esc(E.pendientes.map(nomImpl).join(', ')) + (E.reemplazar ? ' (solo eso: lo de casa no está aquí)' : '') + '. ¿Lo confirmas?</p>' +
+          '<div class="seg"><button class="go" data-c="si">Sí, confirmo</button><button class="ghost" data-c="no">No</button></div>';
+      }
+      if (m.hoy) h += '<div class="seg"><button data-c="hoy">Ver en Hoy</button></div>';
+      if (m.retry && i === E.ui.length - 1) h += '<div class="seg"><button data-c="retry">Reintentar</button></div>';
+      return h + '</div>';
+    }).join('');
+    const conf = M.confirmadosValidos(P, E.confirmados);
+    $('iaImpl').textContent = 'Implementos confirmados: ' + conf.map(nomImpl).join(', ') + '.';
+    abajo();
+  }
+
+  function renderReg() {
+    const donde = usarLocal ? 'queda solo en este navegador' : (uid ? 'guardado en tu cuenta' : 'cargando…');
+    if (!sesiones.length) { $('iaReg').textContent = 'Registro: sin rutinas todavía (' + donde + ').'; return; }
+    const a = M.avance(sesiones, new Date());
+    $('iaReg').textContent = 'Registro: ' + sesiones.length + (sesiones.length > 1 ? ' rutinas armadas' : ' rutina armada') + ' · adherencia ' + (a.adherencia ?? 0) + ' % · ' + donde + '.';
+  }
+
+  function render() { renderLog(); renderReg(); }
+
+  /* ---------- Registro (db con respaldo local) ---------- */
+  function leerLocal() { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; } }
+  function escribirLocal() { try { localStorage.setItem(KEY, JSON.stringify(sesiones)); } catch { } }
+  function pasarALocal() {
+    if (usarLocal) return;
+    usarLocal = true;
+    const loc = leerLocal(); loc.forEach(s => { if (s && s.tipo !== 'cambio' && !sesiones.some(x => x.id === s.id)) sesiones.push(s); });
+    escribirLocal(); renderReg();
+  }
+  function guardar(ses) {
+    const i = sesiones.findIndex(s => s.id === ses.id);
+    if (i < 0) sesiones.push(ses); else sesiones[i] = ses;
+    const copia = JSON.parse(JSON.stringify(ses));
+    cola = cola.then(async () => {
+      if (!usarLocal && db && uid) {
+        try { await db.doc('data/users/' + uid + '/' + copia.id).set(copia); return; } catch { pasarALocal(); }
+      }
+      escribirLocal();
+    });
+    renderReg();
+  }
+  // V05: un cambio de la pauta va en su propio documento (tipo 'cambio'), con su propio respaldo local:
+  // si la base lo rechaza, no pasa todo el registro a local.
+  function guardarCambio(doc) {
+    cambiosReg.push(doc);
+    const copia = JSON.parse(JSON.stringify(doc));
+    const local = () => { try { const l = JSON.parse(localStorage.getItem(KEY_CAM) || '[]'); l.push(copia); localStorage.setItem(KEY_CAM, JSON.stringify(l.slice(-200))); } catch { } };
+    cola = cola.then(async () => {
+      if (!usarLocal && db && uid) { try { await db.doc('data/users/' + uid + '/' + copia.id).set(copia); return; } catch { } }
+      local();
+    });
+  }
+  async function cargarRegistro() {
+    const t = new Promise(r => setTimeout(() => r('t'), 10000));
+    try {
+      const r = await Promise.race([(async () => {
+        const [d, u] = await Promise.all([C?.use?.('db') ?? null, C?.use?.('user') ?? null]);
+        if (!d || !u) return null;
+        const id = await u.id(); if (!id) return null;
+        const snap = await d.collection('data/users/' + id).get();
+        return { d, id, docs: snap.docs.map(x => x.data()) };
+      })(), t]);
+      if (r && r !== 't') {
+        db = r.d; uid = r.id;
+        r.docs.forEach(s => {
+          if (s && s.tipo === 'cambio') { if (!cambiosReg.some(x => x.id === s.id)) cambiosReg.push(s); return; }   // V05: no es una rutina
+          if (!sesiones.some(x => x.id === s.id)) sesiones.push(JSON.parse(JSON.stringify(s)));
+        });
+        renderReg(); return;
+      }
+    } catch { }
+    pasarALocal();
+  }
+
+  function nuevaSesion(r) {
+    const ses = {
+      id: 's' + Date.now(), creada: new Date().toISOString(), foco: r.focos || [], minutosPedidos: r.minutosPedidos, minutosEstimados: r.minutosEstimados,
+      implementos: M.confirmadosValidos(P, E.confirmados), items: r.bloques.flatMap(b => b.items.map(it => ({ id: it.id, series: it.series, hecho: false, hechoEn: null })))
+    };
+    E.sesion = ses; guardar(ses);
+    return ses;
+  }
+  function marcarSesion(id, hecho) {
+    const ses = sesiones.find(s => s.id === id); if (!ses) return;
+    const t = hecho ? new Date().toISOString() : null;
+    ses.items.forEach(i => { i.hecho = hecho; i.hechoEn = t; });
+    if (E.sesion && E.sesion.id === id) E.sesion = ses;
+    guardar(ses);
+  }
+
+  /* ---------- La rutina en «Hoy» (st.ia de la app) ---------- */
+  const NOM_FOCO = { pecho: 'pecho', hombros: 'hombros', espalda: 'espalda', piernas: 'piernas', gluteos: 'glúteos', core: 'core', brazos: 'brazos', cardio: 'cardio', cuerpo_completo: 'cuerpo completo' };
+  function enPalabras(focos) {
+    const f = (focos || []).map(x => NOM_FOCO[x] || x);
+    if (!f.length) return 'Rutina a tu medida';
+    const t = f.length > 1 ? f.slice(0, -1).join(', ') + ' y ' + f[f.length - 1] : f[0];
+    return t[0].toUpperCase() + t.slice(1);
+  }
+  function base(e) { return e.trabajo.r ? String(Math.round((e.trabajo.r[0] + e.trabajo.r[1]) / 2)) : e.trabajo.s + ' s'; }
+  // Dosis como la app: principal «4 × 10», «3 × 30 s», «3 × 10 / lado»; calentamiento y calma «10», «30 s / lado».
+  // Si en calentamiento o calma todos llevan las mismas vueltas, van en la pauta del bloque; si no, en la dosis.
+  const rango = xs => { const d = [...new Set(xs)].sort((x, y) => x - y); return d.length > 1 ? d[0] + '–' + d[d.length - 1] : String(d[0]); };
+  const pareja = b => new Set(b.items.map(it => it.series)).size === 1;
+  function dosis(e, series, conSeries) {
+    const b = base(e) + (e.uni ? ' / lado' : '');
+    return conSeries ? series + ' × ' + b : b;
+  }
+  const minDe = items => Math.max(1, Math.round(items.reduce((s, it) => s + M.duracion(idx[it.id], it.series), 0) / 60));
+  function pauta(b, principal) {
+    if (principal) return rango(b.items.map(it => it.series)) + ' series · ' + rango(b.items.map(it => idx[it.id].descanso)) + ' s de descanso';
+    const n = b.items[0].series, vueltas = pareja(b) && n > 1 ? ' · ' + n + ' vueltas' : '';
+    return minDe(b.items) + ' min' + vueltas + (b.nombre === 'Calentamiento' ? ', sin pausa' : '');
+  }
+  function ponerEnHoy(r, ses) {
+    let impl = M.confirmadosValidos(P, E.confirmados).filter(i => i !== 'peso_corporal').map(nomImpl).map(x => x[0].toLowerCase() + x.slice(1));
+    if (!impl.length) impl = ['peso corporal'];
+    const conImpl = impl.length > 1 ? impl.slice(0, -1).join(', ') + ' y ' + impl[impl.length - 1] : impl[0];
+    R.st.ia = {
+      foco: r.focos || [], titulo: enPalabras(r.focos), minutosPedidos: r.minutosPedidos, minutosEstimados: r.minutosEstimados,
+      texto: 'Unos ' + r.minutosEstimados + ' minutos' + (r.minutosEstimados !== r.minutosPedidos ? ' (pediste ' + r.minutosPedidos + ')' : '') + '. Con ' + conImpl + ', respetando tu hombro.',
+      bloques: r.bloques.filter(b => b.items.length).map(b => {
+        const principal = b.nombre === 'Bloque principal';
+        const conSeries = it => principal || (!pareja(b) && it.series > 1);
+        return { t: b.nombre, p: pauta(b, principal), items: b.items.map(it => [it.id, dosis(idx[it.id], it.series, conSeries(it))]) };
+      }),
+      creada: new Date().toISOString(), sesionId: ses.id
+    };
+    R.save(); if (R.cur === 'hoy') R.renderHoy();
+  }
+  function sacarDeHoy() { if (R.st.ia) { R.st.ia = null; R.save(); if (R.cur === 'hoy') R.renderHoy(); } }
+
+  /* ---------- Conversación ---------- */
+  function decir(t) { if (tts && $('iaVoz').checked && t) tts.speak(t.slice(0, 2000), { language: 'es' }).catch(() => { }); }
+
+  function ponerRutina(r, notas) {
+    if (!r) return false;
+    notas.descartes = r.descartes; notas.avisos = (r.avisos || []).slice();
+    if (r.ok) {
+      E.rutina = r;
+      ponerEnHoy(r, nuevaSesion(r));
+      notas.resumen = 'El motor armó ' + r.minutosEstimados + ' min de ' + r.minutosPedidos + ' pedidos. Tu rutina quedó en Hoy.';
+      return true;
+    }
+    // Sin rutina nueva: si la de Hoy ya no calza con lo que tienes, sale de Hoy.
+    const ia = R.st.ia;
+    if (ia) {
+      const rv = M.revalidar(P, perfil, E.confirmados, { bloques: ia.bloques.map(b => ({ items: b.items.map(([id]) => ({ id })) })) });
+      if (rv.fuera.length) { sacarDeHoy(); notas.avisos.push('Saqué de Hoy la rutina anterior porque ya no calza con lo que tienes: Hoy vuelve a la pauta de tu kinesiólogo.'); }
+    }
+    return false;
+  }
+
+  // Quita lo negado («no hay kettlebell ni barra Z, hay…», «sin banco») antes de buscar implementos.
+  const sinNegados = t => norm(t).replace(/\b(no hay|no tengo|no traje|sin|ni)\b[^,.;:]*?(?=[,.;:]|\bhay\b|\btengo\b|$)/g, ' ');
+  function implLocal(t) {
+    t = sinNegados(t);
+    const mapa = { mat: /\bmat\b|colchoneta/, mancuernas: /mancuerna|pesas sueltas|dumbbell/, kettlebell: /kettlebell|\bkb\b/, barra_z: /barra z\b|barra con discos|\bdiscos\b/, banda: /banda|elastic|\bligas?\b|\bgomas?\b/, banco: /\bbanco|\bbanca\b/, barra_dominadas: /dominada/, cuerda: /cuerda/, silla: /silla/ };
+    return Object.keys(mapa).filter(k => mapa[k].test(t));
+  }
+  // Fuera de casa (o «solo»): lo que nombra reemplaza a lo confirmado.
+  const reemplaza = t => /\bsolo\b|estoy en|hotel|gimnasio|\bgym\b|parque|plaza|oficina|edificio|de viaje|fuera de casa|sali de casa|no tengo (la|mis|las)/.test(norm(t));
+  const volviCasa = t => {
+    const n = norm(t);
+    if (/\bno (estoy|ando|sigo)\b|sali de casa|fuera de casa|lejos de casa/.test(n) || implLocal(t).length) return false; // «no estoy en casa…» no es volver
+    return /volvi a (la )?casa|de vuelta en (la )?casa|ya estoy en (la )?casa|llegue a (la )?casa|estoy en (la )?casa|regrese a (la )?casa/.test(n);
+  };
+
+  // Ejercicios contraindicados que la persona nombra: por el NOMBRE del ejercicio, no por el id.
+  const VACIAS = new Set(['de', 'con', 'a', 'la', 'el', 'una', 'un', 'en', 'sin', 'del', 'y', 'al', 'por', 'las', 'los']);
+  const ALIAS_PROHIBIDO = { ohp: /press (de )?hombros?|overhead|press (por )?sobre la cabeza/ };
+  function prohibidosEn(texto) {
+    const t = norm(texto), conf = P.IMPLEMENTOS.map(i => i.id); // el motivo que importa es la restricción, no el implemento
+    const bloq = (perfil.restricciones || []).flatMap(r => P.RESTRICCIONES[r]?.bloquea || []);
+    return P.EJERCICIOS.filter(e => e.contra.some(x => bloq.includes(x))).filter(e => {
+      const pal = norm(e.nombre).split(/\s+/).filter(w => !VACIAS.has(w)).slice(0, 2);
+      return pal.every(w => new RegExp('\\b' + w + '\\b').test(t)) || (ALIAS_PROHIBIDO[e.id] && ALIAS_PROHIBIDO[e.id].test(t));
+    }).map(e => ({ id: e.id, nombre: e.nombre, motivo: M.motivoRechazo(P, perfil, conf, e) || 'choca con la restricción del perfil' }));
+  }
+
+  function intencion(texto) {
+    const int = M.intencionLocal(texto);
+    if (!int.minutos && int.foco.length) { const m = norm(texto).match(/\b(\d{2,3})\b(?!\s*(kg|kilo))/); if (m && +m[1] >= 10 && +m[1] <= 180) int.minutos = +m[1]; }
+    return int;
+  }
+
+  function volverACasa() {
+    E.confirmados = CASA_PAUTA.slice(); E.pendientes = null; E.rutina = null; E.ultimaIntencion = null;
+    sacarDeHoy();
+    E.ui.push({ who: 'a', t: '¡De vuelta en la base, recluta! Hoy vuelve a la pauta de tu kinesiólogo: rotación A-B-C con kettlebell, barra Z y peso corporal.', hoy: true });
+  }
+
+  /* ---------- V05: cambiar un ejercicio del circuito de hoy ---------- */
+  const ORD = { primer: 1, primero: 1, segundo: 2, tercer: 3, tercero: 3, cuarto: 4, quinto: 5, sexto: 6, septimo: 7, octavo: 8 };
+  const NUM = { uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
+  const DOLOR = /duel\w*|dolor\w*|adolorid\w*|molest\w*|resentid\w*|lesion\w*|lastim\w*|danad\w*|\bmal[oa]?\b|\bsentid[oa]\b/;
+  // Frases sobre la zona adolorida: se quitan antes de leer el foco («uno de piernas que no cargue el hombro»).
+  const FRASE_ZONA = [
+    /\b(que )?(no|sin) (me )?(carg|us|toqu|trabaj|involucr|molest|exij|ocup)\w*( (el|los|mi|mis))? hombros?\b/g,
+    /\b(me )?(duel|molest)\w*( (el|los|mi|mis))? hombros?\b/g,
+    /\bhombros? (adolorid|resentid|lesionad|molest)\w*/g,
+    /\b(dolor|molestia|lesion)\w* (de|en|del) (el |los |mi )?hombros?\b/g
+  ];
+  const palabras = nombre => norm(nombre).split(/\s+/).filter(w => !VACIAS.has(w));
+  const tiene = (t, ws) => ws.every(w => new RegExp('\\b' + w + '\\b').test(t));
+  // Ejercicio nombrado: nombre completo, o sus dos primeras palabras útiles, o su primera palabra si es única en el pool.
+  function nombrado(t, ids) {
+    const prim = {}; P.EJERCICIOS.forEach(e => { const w = palabras(e.nombre)[0]; prim[w] = (prim[w] || 0) + 1; });
+    let mejor = null, nota = 0;
+    ids.forEach(id => {
+      const e = idx[id]; if (!e) return;
+      const ws = palabras(e.nombre);
+      const n = tiene(t, ws) ? 3 + ws.length : tiene(t, ws.slice(0, 2)) ? 2 : (prim[ws[0]] === 1 && ws[0].length > 3 && tiene(t, [ws[0]])) || (ALIAS_PROHIBIDO[id] && ALIAS_PROHIBIDO[id].test(t)) ? 1 : 0;
+      if (n > nota) { mejor = id; nota = n; }
+    });
+    return mejor;
+  }
+  function zonasEn(t) { return /hombro/.test(t) && (DOLOR.test(t) || /\b(no|sin) (me )?(carg|us|toqu|trabaj)\w*( (el|los|mi|mis))? hombro/.test(t)) ? ['hombro'] : []; }
+  // Devuelve {posicion, actual, foco, nuevo, zonas} o null si el texto no pide cambiar un ejercicio.
+  function pedidoCambio(texto) {
+    const t = norm(texto).replace(/por favor/g, ' ');
+    const v = t.match(/\b(cambi|reemplaz|sustitu)\w*/); if (!v) return null;
+    const tras = t.slice(v.index + v[0].length);
+    const corte = tras.search(/\bpor\b/);
+    const izq = corte < 0 ? tras : tras.slice(0, corte), der = corte < 0 ? '' : tras.slice(corte + 3);
+    let posicion = null;
+    const o = izq.match(/\b(primer|primero|segundo|tercer|tercero|cuarto|quinto|sexto|septimo|octavo|ultimo)\b/);
+    if (o) posicion = o[1] === 'ultimo' ? 'ultimo' : ORD[o[1]];
+    else {
+      const n = izq.match(/\b(?:el|ejercicio|numero|nro|n°|#)\s*(?:numero\s*)?([1-9])\b(?!\s*(min|minutos|kg|kilos|hora|horas|series|rondas))/);
+      const w = izq.match(/\b(?:ejercicio|numero)\s+(uno|dos|tres|cuatro|cinco|seis)\b/);
+      if (n) posicion = +n[1]; else if (w) posicion = NUM[w[1]];
+    }
+    const todos = R.todos();
+    const actual = posicion === null ? nombrado(izq, todos) : null;
+    if (posicion === null && !actual && !/\b(ejercicio|circuito)\b/.test(izq)) return null;   // «cambié de lugar…»: no es un cambio de ejercicio
+    const zonas = zonasEn(t);
+    // El foco sale solo de la primera cláusula tras «por»: «…por uno de piernas porque tengo el hombro malo» → piernas.
+    let d = der.split(/[,;.:!?]|\bporque\b|\bya que\b|\bpues\b|\bpero\b/)[0]; FRASE_ZONA.forEach(re => { d = d.replace(re, ' '); });
+    const foco = M.intencionLocal(d).foco;
+    const nuevo = d.trim() ? nombrado(d, P.EJERCICIOS.map(e => e.id)) : null;
+    return { posicion, actual, foco, nuevo, zonas };
+  }
+  const volverPauta = t => /\b(vuelv\w*|volver|volvamos|regres\w*) a la pauta\b|\bdeshac\w* (el |los |ese |este )?cambios?\b|\bdeshaz (el |los |ese |este )?cambios?\b|\b(dejalo|dejala|deja|ponlo|vuelve|volver) (todo )?como estaba\b|\bcomo estaba antes\b/.test(norm(t));
+
+  const ORDINAL = ['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo'];
+  const NOM_MUS = { pecho: 'pecho', hombros: 'hombros', espalda: 'espalda', piernas: 'piernas', gluteos: 'glúteos', core: 'core', brazos: 'brazos', triceps: 'tríceps', cardio: 'cardio', cadera: 'cadera' };
+  const yLista = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : (xs[0] || '');
+  function hoyActual() { return { circuito: R.circuito(), todos: R.todos() }; }
+  function zonasDelDia(nuevas) {   // la zona adolorida vale todo el día (decisión V05)
+    const d = R.today();
+    const prev = E.zonasHoy && E.zonasHoy.d === d ? E.zonasHoy.z : [];
+    const z = [...new Set([...prev, ...(nuevas || [])])];
+    if (z.length) E.zonasHoy = { d, z };
+    return z;
+  }
+  // Ejecuta un pedido de cambio (del parser local o de Claude). Devuelve el texto que dijo IArnold.
+  function hacerCambio(pedido, animo) {
+    const zonas = zonasDelDia(pedido.zonas);
+    const hoy = hoyActual();
+    const r = M.reemplazar(P, perfil, E.confirmados, hoy, Object.assign({}, pedido, { zonas }));
+    if (!r.ok) {
+      let t = 'Negativo, recluta: no cambié nada. ' + r.motivo;
+      if (!hoy.circuito.length) t += ' Hoy toca ' + (R.clave() === 'R' ? 'descanso' : 'el Día C, que es un EMOM con cierre, sin circuito') + '.';
+      E.ui.push({ who: 'a', t }); return t;
+    }
+    const e = idx[r.a], ia = R.st.ia && R.st.ia.bloques ? R.st.ia : null;
+    let dos = R.base()[r.pos - 1][1];
+    const pref = ia && /^\s*(\d+)\s*×\s*/.exec(dos || '');
+    dos = (pref ? pref[1] + ' × ' : '') + base(e) + (e.uni ? ' / lado' : '');
+    R.cambiar(r.pos, r.a, dos);
+    const mus = e.musculos.filter(m => NOM_MUS[m]).map(m => NOM_MUS[m]);
+    const impl = e.implementos.length ? 'con ' + yLista(e.implementos.map(nomImpl).map(x => x[0].toLowerCase() + x.slice(1))) : 'solo con tu peso corporal';
+    let t = (animo ? animo.replace(/\s+$/, '') + ' ' : '¡Misión aceptada! ') +
+      'Cambié el ' + (ORDINAL[r.pos] || r.pos + '.º') + ' ejercicio del circuito: ' + (idx[r.de]?.nombre || r.de) + ' → ' + e.nombre + ' (' + dos + '). ' +
+      'Trabaja ' + yLista(mus) + ', ' + impl + (zonas.includes('hombro') ? ', y no carga el hombro' : '') + '. ' +
+      'Es solo por hoy: la pauta de tu kinesiólogo queda igual. Para deshacerlo, dime “vuelve a la pauta”.';
+    if (r.otros.length) t += ' Ojo: hoy también cargan el hombro: ' + yLista(r.otros.map(o => o.nombre)) + '. ¿Quieres que cambie alguno? No los toco sin que me lo pidas.';
+    E.ui.push({ who: 'a', t, hoy: true });
+    // Registro de uso
+    const cambio = { en: new Date().toISOString(), pos: r.pos, de: r.de, a: r.a, zonas, clave: R.clave() };
+    const ses = ia && sesiones.find(s => s.id === ia.sesionId);
+    if (ses) { ses.cambios = (ses.cambios || []).concat(cambio); if (E.sesion && E.sesion.id === ses.id) E.sesion = ses; guardar(ses); }
+    else guardarCambio(Object.assign({ id: 'c' + Date.now(), tipo: 'cambio', creada: cambio.en, fecha: R.today() }, cambio));
+    return t;
+  }
+  function deshacerCambio() {
+    const h = R.deshacerCambios();
+    let t;
+    if (h) {
+      const ns = Object.values(h).map(c => idx[c.de]?.nombre || c.de);
+      t = 'Hecho: volviste a la pauta. ' + yLista(ns) + (ns.length > 1 ? ' vuelven' : ' vuelve') + ' a su lugar en Hoy.';
+      guardarCambio({ id: 'c' + Date.now(), tipo: 'cambio', creada: new Date().toISOString(), fecha: R.today(), deshecho: true, clave: R.clave() });
+    } else if (R.st.ia) t = 'Hoy no hay cambios que deshacer. Lo que ves en Hoy es una rutina que armé yo: para volver a la rotación de tu kinesiólogo, toca «Volver a la rotación» al final de Hoy.';
+    else t = 'Ya estás en la pauta de tu kinesiólogo: hoy no hay cambios.';
+    E.ui.push({ who: 'a', t, hoy: !!h });
+    return t;
+  }
+
+  function turnoLocal(texto) {
+    const notas = {};
+    const imp = implLocal(texto), conf = M.confirmadosValidos(P, E.confirmados);
+    const nuevos = imp.filter(i => !conf.includes(i));
+    const int = intencion(texto);
+    const prohibidos = prohibidosEn(texto);
+    if (prohibidos.length) { E.ui.push({ who: 'a', t: 'Negativo, recluta. Eso no entra en tu rutina: lo dicen las reglas de tu evaluación, y ni yo me las salto. Si quieres cambiarlas, conversa con tu kinesiólogo.', n: { descartes: prohibidos } }); return; }
+    const hayIntencion = int.minutos || int.foco.length;
+    if (hayIntencion) E.ultimaIntencion = { accion: 'armar', intencion: { foco: int.foco.length ? int.foco : ['cuerpo_completo'], minutos: int.minutos }, ejercicios: [] };
+    const reemp = imp.length > 0 && reemplaza(texto);
+    const cambia = reemp && (imp.length !== conf.filter(i => i !== 'peso_corporal').length || nuevos.length);
+    if (nuevos.length || cambia) {
+      E.pendientes = imp; E.reemplazar = reemp;
+      E.ui.push({ who: 'a', t: '¡Inventario a la vista, recluta! Antes de armar, confirma lo que tienes.', pend: true }); return;
+    }
+    if (hayIntencion) {
+      const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion), notas);
+      E.ui.push({ who: 'a', t: ok ? '¡Misión aceptada! Operación sudor en marcha con lo que tienes.' : 'Alto ahí: con lo que tienes no armo eso sin romper las reglas.', n: notas, hoy: ok }); return;
+    }
+    E.ui.push({ who: 'a', t: 'Estoy en modo sin Claude: entiendo dónde estás, tus implementos, grupos musculares y minutos. Dime, por ejemplo: «estoy en el gimnasio del hotel, hay mancuernas, banco y banda» y después «hombros y pecho, 45 minutos».' });
+  }
+
+  async function turnoClaude(texto, oculto) {
+    E.chat.push({ role: 'user', content: texto });
+    const hist = E.chat.slice(-16); while (hist.length && hist[0].role !== 'user') hist.shift();
+    const msgs = [{ role: 'user', content: M.prompt(P, perfil, Object.assign({}, E, { hoy: R.circuito() })) }, { role: 'assistant', content: 'Listo.' }, ...hist];
+    ctrl = new AbortController();
+    let resp;
+    try { resp = await sample.json(msgs, { modelTier: 'quick', cache: false, signal: ctrl.signal }); }
+    catch (e) { E.chat.pop(); throw e; }
+    const res = M.aplicarRespuesta(P, perfil, E, resp);
+    const notas = {};
+    if (resp && resp.accion === 'armar' && resp.intencion) E.ultimaIntencion = { accion: 'armar', intencion: resp.intencion, ejercicios: Array.isArray(resp.ejercicios) ? resp.ejercicios : [] };
+    const t = res.texto || '¡Recibido!';
+    E.chat.push({ role: 'assistant', content: t });
+    if (oculto && !res.rutina && E.ultimaIntencion) res.rutina = M.armar(P, perfil, E.confirmados, E.ultimaIntencion); // tras confirmar: nunca vuelve a pedir confirmación
+    if (res.pendientes && !oculto) { E.pendientes = res.pendientes; E.reemplazar = res.reemplazar; E.ui.push({ who: 'a', t, pend: true }); }
+    else if (res.cambio && !oculto) { decir(hacerCambio(res.cambio, res.texto)); return; }   // V05: el motor elige el ejercicio
+    else { const ok = ponerRutina(res.rutina, notas); E.ui.push({ who: 'a', t, n: notas, hoy: ok }); }
+    decir(t);
+  }
+
+  async function enviar(texto, mostrar = true) {
+    texto = texto.trim(); if (!texto || ocupado) return;
+    ocupado = true; $('iaEnviar').disabled = true; aviso('');
+    if (mostrar) E.ui.push({ who: 'u', t: texto });
+    E.pendientes = null; renderLog();
+    try {
+      const pc = mostrar ? pedidoCambio(texto) : null;
+      if (pc) { const t = hacerCambio(pc); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); decir(t); }
+      else if (mostrar && volverPauta(texto)) { const t = deshacerCambio(); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); }
+      else if (mostrar && volviCasa(texto)) { volverACasa(); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: 'De vuelta en casa: vuelve la pauta.' }); }
+      else if (sample && !sinClaude) await turnoClaude(texto, !mostrar); else turnoLocal(texto);
+    } catch (e) {
+      const c = e && e.code;
+      if (!c || SIN_CLAUDE.includes(c)) { sinClaude = true; aviso('Sigo en modo sin Claude: IArnold responde con textos fijos y el motor arma igual.'); turnoLocal(texto); }
+      else if (c === 'refused') { if (mostrar) E.ui.pop(); aviso('Claude no respondió a eso. Prueba con otra frase.'); }
+      else { E.reintento = texto; E.ui.push({ who: 'a', t: c === 'rate_limited' ? 'Demasiadas órdenes seguidas. Espera un momento y reintenta.' : 'Se cortó la comunicación con la base. Reintenta cuando quieras.', retry: true }); }
+    }
+    ocupado = false; $('iaEnviar').disabled = false; render();
+  }
+
+  async function confirmar(si) {
+    const pend = E.pendientes || []; E.pendientes = null;
+    if (!si) { E.ui.push({ who: 'u', t: 'No, eso no es lo que tengo.' }); E.ui.push({ who: 'a', t: 'Entendido. Dime o muéstrame lo que sí tienes.' }); if (sample && !sinClaude) E.chat.push({ role: 'user', content: 'No confirmo esos implementos.' }, { role: 'assistant', content: 'Entendido.' }); render(); return; }
+    const conf = M.confirmadosValidos(P, E.confirmados);
+    E.confirmados = E.reemplazar ? pend.slice() : [...new Set([...conf, ...pend])];
+    E.ui.push({ who: 'u', t: 'Sí, confirmo: ' + pend.map(nomImpl).join(', ') + '.' });
+    const notas = {};
+    if (E.rutina) { const rv = M.revalidar(P, perfil, E.confirmados, E.rutina); if (rv.fuera.length) notas.fuera = rv.fuera; }
+    if (notas.fuera) E.ui.push({ who: 'a', t: 'Cambio de terreno. Reviso la rutina con lo que tienes ahora.', n: notas });
+    if (!E.ultimaIntencion) {
+      if (notas.fuera) sacarDeHoy();
+      E.ui.push({ who: 'a', t: '¡Arsenal registrado! Ahora dime qué quieres trabajar y cuánto tiempo tienes.' }); render(); return;
+    }
+    if (sample && !sinClaude) await enviar('Confirmé mis implementos: ' + E.confirmados.join(', ') + '. Arma la rutina de nuevo con lo mismo que pedí.', false);
+    else { const n2 = {}; const ok = ponerRutina(M.armar(P, perfil, E.confirmados, E.ultimaIntencion), n2); E.ui.push({ who: 'a', t: ok ? '¡Misión aceptada! Rutina rearmada con tu arsenal.' : 'Con este arsenal no alcanzo a armar lo que pediste.', n: n2, hoy: ok }); render(); }
+  }
+
+  async function fotos(files) {
+    files = [...files].filter(f => f.type.startsWith('image/')); if (!files.length || ocupado) return;
+    E.ui.push({ who: 'u', t: 'Envié ' + files.length + (files.length > 1 ? ' fotos' : ' foto') + ' de mis implementos.' });
+    let puede = false;
+    if (sample && !sinClaude) { try { puede = !!(await sample.limits())?.images; } catch { puede = true; } }
+    if (!puede) { E.ui.push({ who: 'a', t: 'Sin Claude no puedo mirar fotos. Escríbeme qué implementos tienes.' }); render(); return; }
+    ocupado = true; $('iaEnviar').disabled = true; aviso('IArnold está mirando las fotos…'); renderLog();
+    try {
+      const dt = new DataTransfer(); files.forEach(f => dt.items.add(f));
+      const r = await sample.json(M.promptFoto(P), { images: dt.files, modelTier: 'default', cache: false, signal: (ctrl = new AbortController()).signal });
+      const ids = M.filtrarReconocidos(P, r && r.implementos_reconocidos);
+      const t = (r && typeof r.texto === 'string' ? r.texto.slice(0, 600) : '') || (ids.length ? 'Esto es lo que veo.' : 'No reconozco implementos de mi lista en esas fotos.');
+      E.chat.push({ role: 'user', content: 'Te mostré fotos de mis implementos.' }, { role: 'assistant', content: t + ' Reconocí: ' + (ids.join(', ') || 'nada') + '.' });
+      if (ids.length) { E.pendientes = ids; E.reemplazar = false; E.ui.push({ who: 'a', t, pend: true }); }
+      else E.ui.push({ who: 'a', t });
+      decir(t);
+    } catch (e) {
+      const c = e && e.code;
+      if (SIN_CLAUDE.includes(c)) sinClaude = true;
+      E.ui.push({ who: 'a', t: c === 'refused' ? 'No puedo revisar esas fotos. Escríbeme qué tienes.' : 'No pude mirar las fotos. Escríbeme qué implementos tienes o prueba otra foto.' });
+    }
+    aviso(''); ocupado = false; $('iaEnviar').disabled = false; render();
+  }
+
+  /* ---------- Eventos ---------- */
+  $('iaF').addEventListener('submit', ev => { ev.preventDefault(); if (escuchando || rec) cortarDictado(); const t = $('iaTxt').value; $('iaTxt').value = ''; enviar(t); });
+  $('iaLog').addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-c]'); if (!b) return;
+    if (b.dataset.c === 'hoy') { if (panelAbierto) cerrarPanel(); else R.show('hoy'); return; }
+    if (b.dataset.c === 'retry') { const t = E.reintento; E.ui.pop(); E.ui.pop(); enviar(t); }
+    else confirmar(b.dataset.c === 'si');
+  });
+  $('iaFotoB').addEventListener('click', () => $('iaFoto').click());
+  $('iaFoto').addEventListener('change', ev => { fotos(ev.target.files); ev.target.value = ''; });
+  const zona = $('v-ia');
+  zona.addEventListener('dragover', ev => ev.preventDefault());
+  zona.addEventListener('drop', ev => { ev.preventDefault(); fotos(ev.dataTransfer.files); });
+  document.querySelector('nav').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b && b.dataset.v === 'ia') renderLog(); });
+
+  // La app avisa cuando se termina, se deshace o se deja la rutina de IArnold en Hoy.
+  document.addEventListener('iarnold:hecha', ev => {
+    const ia = ev.detail || {}; if (ia.sesionId) marcarSesion(ia.sesionId, true);
+    E.ui.push({ who: 'a', t: '¡Misión cumplida, recluta! Registré la sesión. Hoy vuelve a la pauta de tu kinesiólogo.' }); renderLog();
+  });
+  document.addEventListener('iarnold:deshecha', ev => { const ia = ev.detail || {}; if (ia.sesionId) marcarSesion(ia.sesionId, false); });
+  document.addEventListener('iarnold:rotacion', () => {
+    E.rutina = null; E.ultimaIntencion = null;
+    E.ui.push({ who: 'a', t: 'Entendido: volviste a la pauta de tu kinesiólogo. Cuando cambies de terreno, aquí estoy.' }); renderLog();
+  });
+
+  /* ---------- V05: botón flotante en Hoy y panel con el mismo chat ---------- */
+  // El panel no copia el chat: mueve los mismos nodos (mismos id y listeners) y al cerrar los devuelve a #v-ia.
+  const MOVER = ['iaAviso', 'iaLog', 'iaF', 'iaVozW'];
+  let scrollAntes = 0, foco0 = null;
+  function syncFab() { $('iaFab').hidden = panelAbierto || !$('v-hoy').classList.contains('on'); }
+  function ajustarPanel() {
+    const vv = window.visualViewport, pn = $('iaPanel');
+    if (!panelAbierto) return;
+    if (vv) { pn.style.height = vv.height + 'px'; pn.style.top = vv.offsetTop + 'px'; }
+    abajo();
+  }
+  function abrirPanel() {
+    if (panelAbierto) return;
+    scrollAntes = window.scrollY; foco0 = document.activeElement;
+    const body = $('iaPBody'), pn = $('iaPanel');
+    body.appendChild($('iaVozW')); body.appendChild($('iaAviso')); body.appendChild($('iaLog'));
+    pn.appendChild($('iaF'));
+    panelAbierto = true; pn.hidden = false; syncFab();
+    document.documentElement.classList.add('lock');
+    renderLog(); ajustarPanel();
+    pn.focus({ preventScroll: true });
+  }
+  function cerrarPanel() {
+    if (!panelAbierto) return;
+    const vIa = $('v-ia'), reg = $('iaReg');
+    MOVER.forEach(id => vIa.insertBefore($(id), reg));
+    panelAbierto = false; $('iaPanel').hidden = true;
+    document.documentElement.classList.remove('lock');
+    window.scrollTo(0, scrollAntes);
+    syncFab();
+    const f = $('iaFab'); (foco0 && foco0.isConnected && foco0 !== document.body ? foco0 : f).focus({ preventScroll: true });
+  }
+  $('iaFab').addEventListener('click', abrirPanel);
+  $('iaCerrar').addEventListener('click', cerrarPanel);
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && panelAbierto) cerrarPanel(); });
+  new MutationObserver(syncFab).observe($('v-hoy'), { attributes: true, attributeFilter: ['class'] });
+  // El temporizador cambia de alto (EMOM, aguantar, textos largos a 360 px): el botón se mantiene sobre él.
+  const tCaja = document.querySelector('#timer > div');
+  const altoTimer = () => { const h = tCaja.getBoundingClientRect().height; if (h) document.documentElement.style.setProperty('--timerH', Math.ceil(h) + 'px'); };
+  if (window.ResizeObserver) { const roTimer = new ResizeObserver(altoTimer); roTimer.observe(tCaja); }
+  altoTimer();
+  if (window.visualViewport) { visualViewport.addEventListener('resize', ajustarPanel); visualViewport.addEventListener('scroll', ajustarPanel); }
+  syncFab();
+
+  /* ---------- Micrófono: siempre a la vista; si no hay dictado, lo dice al tocarlo ---------- */
+  // Dentro de Claude: solo el dictado de Claude (el marco bloquea SpeechRecognition y getUserMedia).
+  // V06: fuera de Claude (página propia en Chrome), si el navegador tiene SpeechRecognition, se usa ese.
+  // Sin ninguno de los dos, el toque pone el foco en el campo para dictar con el teclado del teléfono.
+  let dictEstado = C && C.use ? 'cargando' : 'fuera';   // cargando | ok | no | fuera | negado
+  let escuchando = false, previo = '', antes = '', cancelado = false, t0 = 0, reloj = null, arrancando = 0;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;   // V06: reconocimiento del navegador en curso
+  const MOTIVO = { hidden: 'la página dejó de estar a la vista' };
+  // V05: en pantalla táctil no se habla de Windows + H; con mouse sí.
+  const TACTIL = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches);
+  const TECLADO = TACTIL ? 'Escribe, o usa el micrófono de tu teclado.' : 'Escribe, o usa el micrófono del teclado del celular (en Windows: tecla Windows + H).';
+  const DICTA = 'Toca el micrófono de tu teclado y dicta.' + (TACTIL ? '' : ' En Windows: tecla Windows + H.');
+  const MIC_MSG = {
+    cargando: TACTIL ? 'Claude aún no entrega el dictado (la app del celular no lo hace). ' + DICTA : 'El dictado todavía se está conectando. Prueba de nuevo en unos segundos.',
+    no: (TACTIL ? 'La app de Claude del celular no entrega el micrófono a esta página. ' : 'Aquí Claude no da dictado. ') + DICTA,
+    fuera: 'Aquí no hay dictado: esta página está abierta fuera de Claude. ' + DICTA,
+    negado: 'No diste permiso al micrófono. ' + DICTA
+  };
+  const ACTIVANDO = 'Activando el micrófono… si aparece un aviso de permiso, acéptalo.';
+  function micMsg(t) { $('iaMicMsg').textContent = t || ''; }
+  function tic() { const s = Math.floor((Date.now() - t0) / 1000); $('iaRecT').textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function grabando(on) {
+    escuchando = on; clearInterval(reloj);
+    const m = $('iaMic');
+    m.classList.toggle('rec', on); m.setAttribute('aria-pressed', String(on)); m.setAttribute('aria-label', on ? 'Terminar el dictado' : 'Dictar');
+    $('iaRec').hidden = !on;
+    if (on) { micMsg(''); t0 = Date.now(); tic(); reloj = setInterval(tic, 500); }
+  }
+  function pararVoz() { if (rec) { try { rec.stop(); } catch { } } else if (dict) dict.stop().catch(() => { }); }   // terminar: el texto queda en el campo
+  function cortarDictado() {   // deja el campo como esté
+    cancelado = true; grabando(false);
+    if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } } else if (dict) dict.stop().catch(() => { });
+  }
+  // V06: reconocimiento del navegador (solo fuera de Claude). Mismo flujo que el dictado de Claude.
+  const VOZ_ERR = {
+    'no-speech': 'No escuché nada. Toca el micrófono y habla.',
+    network: 'Sin conexión: el reconocimiento de voz del navegador necesita internet. ' + TECLADO,
+    'audio-capture': 'No encontré un micrófono. ' + DICTA
+  };
+  function vozNavegador() {
+    antes = $('iaTxt').value; previo = antes ? antes + ' ' : ''; cancelado = false;
+    const r = new SR(); r.lang = 'es-CL'; r.interimResults = true; r.continuous = true;
+    r.onstart = () => { if (rec === r && !cancelado) grabando(true); };
+    r.onresult = ev => {
+      if (rec !== r || cancelado) return;
+      let t = ''; for (let i = 0; i < ev.results.length; i++) t += ev.results[i][0].transcript + ' ';
+      const fin = ev.results.length && ev.results[ev.results.length - 1].isFinal;
+      $('iaTxt').value = previo + t.replace(/\s+/g, ' ').trim() + (fin ? ' ' : '');
+    };
+    r.onerror = ev => {
+      if (rec !== r) return;
+      const c = ev.error;
+      if (c === 'aborted') return;
+      if (c === 'not-allowed' || c === 'service-not-allowed') { dictEstado = 'negado'; micMsg(MIC_MSG.negado); $('iaTxt').focus(); return; }
+      micMsg(VOZ_ERR[c] || ('No se pudo usar el micrófono (' + c + '). ' + TECLADO));
+    };
+    r.onend = () => {
+      if (rec !== r) return;
+      rec = null; grabando(false);
+      if ($('iaMicMsg').textContent === ACTIVANDO) micMsg('');
+    };
+    rec = r; micMsg(ACTIVANDO);
+    try { r.start(); } catch (e) { rec = null; micMsg('No se pudo activar el micrófono. ' + DICTA); $('iaTxt').focus(); }
+  }
+  $('iaMic').addEventListener('click', () => {
+    if (escuchando || rec) { pararVoz(); return; }   // terminar: el texto queda en el campo
+    if (dictEstado === 'fuera' && SR) { vozNavegador(); return; }
+    if (!dict || dictEstado === 'negado') {
+      micMsg(MIC_MSG[dictEstado] || MIC_MSG.no);
+      $('iaTxt').focus();   // V06: siempre, también «cargando»: abre el teclado del teléfono para dictar con él
+      return;
+    }
+    if (Date.now() - arrancando < 10000) { micMsg(ACTIVANDO); return; }   // ya se pidió: no lo pide dos veces
+    antes = $('iaTxt').value; previo = antes ? antes + ' ' : ''; cancelado = false;
+    micMsg(ACTIVANDO); arrancando = Date.now();
+    dict.start().catch(e => {
+      const c = e && e.code; arrancando = 0;
+      if (c === 'not_granted') { dictEstado = 'negado'; micMsg(MIC_MSG.negado); }
+      else if (c === 'dismissed') micMsg('No se activó el micrófono. Tócalo de nuevo para intentarlo.');
+      else micMsg('No se pudo activar el dictado' + (c ? ' (' + c + ')' : '') + '. ' + TECLADO);
+    });
+  });
+  $('iaRecOk').addEventListener('click', pararVoz);
+  $('iaRecX').addEventListener('click', () => { cortarDictado(); $('iaTxt').value = antes; });
+
+  /* ---------- Arranque ---------- */
+  async function capacidades() {
+    if (!C || !C.use) { sinClaude = true; aviso(MODO_LOCAL); dictEstado = 'fuera'; return; }
+    C.use('sample').then(s => { sample = s; if (!s) { sinClaude = true; aviso(MODO_LOCAL); } }).catch(() => { sinClaude = true; aviso(MODO_LOCAL); });
+    C.use('dictation').then(d => {
+      const cargando = $('iaMicMsg').textContent === MIC_MSG.cargando;
+      if (!d) { dictEstado = 'no'; if (cargando) micMsg(MIC_MSG.no); return; }
+      dict = d; dictEstado = 'ok'; if (cargando) micMsg('Listo: toca el micrófono para dictar.');
+      d.onPartial(({ text }) => { if (!cancelado) $('iaTxt').value = previo + text; });
+      d.onFinal(({ text }) => { if (!cancelado) { previo = previo + text + ' '; $('iaTxt').value = previo; } });
+      d.onState(({ state, reason }) => {
+        arrancando = 0;
+        if (state === 'listening') { if (!cancelado) grabando(true); return; }
+        const estaba = escuchando; grabando(false);
+        if (dictEstado === 'negado') return;
+        if (cancelado || reason === 'stopped' || reason === 'viewer_stopped' || !reason) { if ($('iaMicMsg').textContent === ACTIVANDO) micMsg(''); }
+        else micMsg('El dictado se detuvo' + (estaba ? '' : ' antes de empezar') + ' (' + (MOTIVO[reason] || reason) + '). Toca el micrófono para seguir.');
+      });
+    }).catch(() => { dictEstado = 'no'; if ($('iaMicMsg').textContent === MIC_MSG.cargando) micMsg(MIC_MSG.no); });
+    C.use('tts').then(t => { if (t) { tts = t; $('iaVozW').hidden = false; } }).catch(() => { });
+  }
+
+  function start(data) {
+    E = Object.assign({ confirmados: CASA_PAUTA.slice(), pendientes: null, reemplazar: false, rutina: null, sesion: null, chat: [], ui: [], ultimaIntencion: null, reintento: null }, data || {});
+    if (!E.ui.length) E.ui.push({ who: 'a', t: '¡Reportándome para el servicio! Soy IArnold. En Hoy tienes la pauta de tu kinesiólogo. Si cambias de lugar, de implementos o de grupo muscular, cuéntame dónde estás, qué hay (o sube una foto), qué quieres trabajar y cuánto tiempo tienes. Las reglas de tu evaluación mandan: ni yo me las salto.' });
+    const rs = (perfil.restricciones || []).map(r => P.RESTRICCIONES[r]?.nombre).filter(Boolean).join('; ');
+    $('iaPerfil').textContent = perfil.etiqueta + ' · ' + rs;
+    if (E.sesion && !sesiones.some(s => s.id === E.sesion.id)) sesiones.push(E.sesion);
+    C?.hot?.snapshot?.(() => E);
+    render(); capacidades(); cargarRegistro();
+  }
+
+  C?.hot?.ready ? C.hot.ready(start) : start(C?.hot?.data ?? {});
+}
