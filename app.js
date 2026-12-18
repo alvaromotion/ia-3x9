@@ -291,6 +291,81 @@
   }
   const volverPauta = t => /\b(vuelv\w*|volver|volvamos|regres\w*) a la pauta\b|\bdeshac\w* (el |los |ese |este )?cambios?\b|\bdeshaz (el |los |ese |este )?cambios?\b|\b(dejalo|dejala|deja|ponlo|vuelve|volver) (todo )?como estaba\b|\bcomo estaba antes\b/.test(norm(t));
 
+  /* ---------- V07: tolerancia del parser a lo que entrega el reconocimiento de voz ---------- */
+  // Vale para todo lo que se envía (campo de la pestaña IArnold, panel y capa de Hoy). Se lee el texto tal cual y
+  // su versión limpia; la limpia solo se usa si entiende más (lo que ya se entendía se sigue entendiendo igual).
+  const ORD_N = ['', 'primero', 'segundo', 'tercero', 'cuarto', 'quinto', 'sexto', 'septimo', 'octavo'];
+  const PON = '(?:pon|ponme|poneme|pone|ponle|coloca|colocame|mete|meteme|dame|agrega|agregame)';
+  const VERBOS = ['cambia', 'cambiame', 'cambiar', 'cambias', 'cambie', 'cambio', 'cambialo', 'reemplaza', 'reemplazame', 'reemplazar', 'reemplazalo', 'sustituye', 'sustituir', 'sustituyelo', 'sacame', 'quitame', 'ponme', 'intercambia'];
+  const GRUPOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'pierna', 'gluteo', 'abdominales', 'abdomen', 'pectorales', 'dorsales', 'biceps', 'triceps', 'cuadriceps', 'isquios', 'pantorrillas', 'gemelos'];
+  // Palabras comunes que se parecen a las del vocabulario y NO se corrigen («segundos» no es «segundo», «hecho» no es «pecho»).
+  const PROTEGIDAS = 'segundos minutos minuto hecho hecha texto media medio horas rutina rutinas lugar gimnasio hotel banco banda bandas mancuernas mancuerna kettlebell adolorido adolorida amaneci amanecio puedes puede quiero tengo tienes estoy porque favor gracias ahora despues mejor otro otra alguno alguna ejercicios cambios series rondas vuelta vueltas parque plaza oficina casa sonido musica pauta deshaz deshacer vuelve volver dejalo estaba hombro hombros molesta duele dolor lesion cargue carga cargar mismo misma nuevo nueva tambien entonces quiero quieres hacer haces tiempo cuerpo completo semana manana tarde noche vamos listo bueno siguiente anterior primera segunda tercera quita quitar sacar ponle poneme coloca colocame meteme agrega agregame guata cuarta quinta sexta septima octava ultima penultima cuanto cuanta cuantos cuantas terreno sentido techo corre corte combina combinar cabia sacale sacalo circulo respaldo pierdes nombre nombres hombre hombres manda marca menos menor mejora quieto quietos trabajo suele habia borra'.split(' ');
+  let VOCAB = null;
+  function vocab() {
+    if (VOCAB) return VOCAB;
+    const v = new Set([...VERBOS, ...GRUPOS, ...Object.keys(ORD), 'ultimo', 'penultimo', 'ejercicio', 'circuito', 'numero']);
+    P.EJERCICIOS.forEach(e => palabras(e.nombre).forEach(w => v.add(w)));
+    VOCAB = { v: [...v].filter(w => w.length >= 5), todo: new Set([...v, ...PROTEGIDAS]) };
+    return VOCAB;
+  }
+  function dist(a, b, max) {   // Levenshtein con corte
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i]; let menor = i;
+      for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); menor = Math.min(menor, cur[j]); }
+      if (menor > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function corregir(w) {   // palabra ≥ 5 letras fuera del vocabulario con un único vecino cercano
+    const V = vocab();
+    if (w.length < 5 || V.todo.has(w) || V.todo.has(w.replace(/e?s$/, '')) || V.todo.has(w + 's')) return w;
+    const max = w.length >= 8 ? 2 : 1;
+    const cerca = V.v.filter(x => dist(w, x, max) <= max);
+    return cerca.length === 1 ? cerca[0] : w;
+  }
+  function limpiar(texto) {
+    let t = norm(texto);
+    t = t.replace(/[¿¡"“”«»()[\]*_]/g, ' ').replace(/\s+/g, ' ').trim();
+    t = t.replace(/\b([1-8])\s*\.?\s*[º°ª]/g, (m, n) => ORD_N[+n]).replace(/\b([1-8])(?:ro|do|to|vo|mo|er|no)\b/g, (m, n) => ORD_N[+n]);
+    t = t.replace(/\bn\s*[º°]\s*(?=\d)/g, 'numero ').replace(/\bnro\.?\s*(?=\d)/g, 'numero ');
+    t = t.replace(/[a-zñ]{5,}/g, corregir);
+    t = t.replace(/\bremplaz/g, 'reemplaz').replace(/\bintercambi/g, 'cambi').replace(/\bsubstitu/g, 'sustitu');
+    t = t.replace(/\b(el|al|del)\s+(?:(?:ejercicio|numero)\s+)+(uno|dos|tres|cuatro|cinco|seis)\b/g, (m, a, w) => a + ' ' + ORD_N[NUM[w]])
+      .replace(/\b(el|al|del)\s+(uno|dos|tres|cuatro|cinco|seis)\b(?!\s*(?:min|minutos|kg|kilos|horas?|series|rondas|veces|segundos))/g, (m, a, w) => a + ' ' + ORD_N[NUM[w]]);
+    const n = R.circuito().length;
+    if (n >= 2) t = t.replace(/\bpenultimo\b/g, ORD_N[n - 1] || 'penultimo');
+    if (n % 2 === 1) t = t.replace(/\b(?:el|al)\s+(?:ejercicio\s+)?(?:de\s+al|del|de\s+en|de)\s+medio\b/g, 'el ' + ORD_N[(n + 1) / 2]);
+    else if (n === 0) t = t.replace(/\b(?:el|al)\s+(?:ejercicio\s+)?(?:de\s+al|del|de\s+en|de)\s+medio\b/g, 'el primero');
+    // «x uno de…», «para / pa / a / con uno de…» → «por uno de…»
+    t = t.replace(/\s(?:x|para|pa|a|con)\s+(?=(?:uno|una|1|otro|otra|algo|alguno|alguna)\b)/g, ' por ').replace(/\sx\s+(?=(?:el|la|un)\b)/g, ' por ');
+    // «pon(me) X en vez / en lugar del Y» y «en vez / en lugar del Y pon(me) X» → «cambia el Y por X»
+    const art = a => a === 'de la' ? 'la ' : a === 'de' ? '' : 'el ';
+    t = t.replace(new RegExp('\\b' + PON + '\\s+(.+?)\\s+en\\s+(?:vez|lugar)\\s+(del|de la|de)\\s+(.+)$'), (m, x, a, y) => 'cambia ' + art(a) + y + ' por ' + x);
+    t = t.replace(new RegExp('\\ben\\s+(?:vez|lugar)\\s+(del|de la|de)\\s+(.+?)\\s*,?\\s+(?:y\\s+)?' + PON + '\\s+(.+)$'), (m, a, y, x) => 'cambia ' + art(a) + y + ' por ' + x);
+    // «saca(me) / quita(me) el Y (y) pon(me) X» → «cambia el Y por X»; «saca el Y» → «cambia el Y»
+    t = t.replace(new RegExp('\\b(?:sacame|saca|sacar|quitame|quita|quitar)\\s+(.+?)\\s*,?\\s+(?:y\\s+)?' + PON + '\\s+(.+)$'), (m, y, x) => 'cambia ' + y + ' por ' + x);
+    t = t.replace(/\b(?:sacame|saca|quitame|quita)\b/g, 'cambia');
+    // «el segundo cámbialo por X» → «cambia el segundo por X»
+    t = t.replace(/^(.+?)\s*,?\s*\b(?:cambi|reemplaz|sustitu)\w*?(?:melo|mela|lo|la)\b/, (m, y) => 'cambia ' + y);
+    // Sinónimos de grupo que el motor no conoce (los demás ya los lee intencionLocal).
+    t = t.replace(/\b(?:isquios?|isquiotibiales|pantorrillas?|gemelos|cuadriceps)\b/g, 'piernas');
+    return t.replace(/\s+/g, ' ').trim();
+  }
+  const info = pc => (pc.foco.length ? 2 : 0) + (pc.nuevo ? 2 : 0) + (pc.posicion !== null || pc.actual ? 1 : 0);
+  // Lo que se entiende sin Claude: {tipo:'cambio', pc} | {tipo:'pauta'} | {tipo:'preguntar', t} | null
+  function entender(texto) {
+    const a = pedidoCambio(texto), l = limpiar(texto), b = l !== norm(texto).trim() ? pedidoCambio(l) : null;
+    if (a || b) return { tipo: 'cambio', pc: b && (!a || info(b) > info(a)) ? b : a };
+    if (volverPauta(texto) || volverPauta(l)) return { tipo: 'pauta' };
+    const n = R.circuito().length;
+    if (n && n % 2 === 0 && /\b(cambi|reemplaz|sustitu)\w*/.test(l) && /\b(?:el|al)\s+(?:ejercicio\s+)?(?:de\s+al|del|de\s+en|de)\s+medio\b/.test(l))
+      return { tipo: 'preguntar', t: 'Hoy el circuito tiene ' + n + ' ejercicios, así que no hay uno al medio. ¿Cuál cambio? Dímelo con el número, por ejemplo: “cambia el ' + ORD_N[n / 2] + ' por uno de piernas”.' };
+    return null;
+  }
+
   const ORDINAL = ['', 'primer', 'segundo', 'tercer', 'cuarto', 'quinto', 'sexto', 'séptimo', 'octavo'];
   const NOM_MUS = { pecho: 'pecho', hombros: 'hombros', espalda: 'espalda', piernas: 'piernas', gluteos: 'glúteos', core: 'core', brazos: 'brazos', triceps: 'tríceps', cardio: 'cardio', cadera: 'cadera' };
   const yLista = xs => xs.length > 1 ? xs.slice(0, -1).join(', ') + ' y ' + xs[xs.length - 1] : (xs[0] || '');
@@ -303,10 +378,12 @@
     return z;
   }
   // Ejecuta un pedido de cambio (del parser local o de Claude). Devuelve el texto que dijo IArnold.
+  let ultimo = null;   // V07: el último cambio decidido (para la respuesta corta de la capa)
   function hacerCambio(pedido, animo) {
     const zonas = zonasDelDia(pedido.zonas);
     const hoy = hoyActual();
     const r = M.reemplazar(P, perfil, E.confirmados, hoy, Object.assign({}, pedido, { zonas }));
+    ultimo = { ok: r.ok, pos: r.pos, de: r.de, a: r.a, motivo: r.motivo, dos: null };
     if (!r.ok) {
       let t = 'Negativo, recluta: no cambié nada. ' + r.motivo;
       if (!hoy.circuito.length) t += ' Hoy toca ' + (R.clave() === 'R' ? 'descanso' : 'el Día C, que es un EMOM con cierre, sin circuito') + '.';
@@ -316,7 +393,7 @@
     let dos = R.base()[r.pos - 1][1];
     const pref = ia && /^\s*(\d+)\s*×\s*/.exec(dos || '');
     dos = (pref ? pref[1] + ' × ' : '') + base(e) + (e.uni ? ' / lado' : '');
-    R.cambiar(r.pos, r.a, dos);
+    R.cambiar(r.pos, r.a, dos); ultimo.dos = dos;
     const mus = e.musculos.filter(m => NOM_MUS[m]).map(m => NOM_MUS[m]);
     const impl = e.implementos.length ? 'con ' + yLista(e.implementos.map(nomImpl).map(x => x[0].toLowerCase() + x.slice(1))) : 'solo con tu peso corporal';
     let t = (animo ? animo.replace(/\s+$/, '') + ' ' : '¡Misión aceptada! ') +
@@ -393,9 +470,10 @@
     if (mostrar) E.ui.push({ who: 'u', t: texto });
     E.pendientes = null; renderLog();
     try {
-      const pc = mostrar ? pedidoCambio(texto) : null;
-      if (pc) { const t = hacerCambio(pc); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); decir(t); }
-      else if (mostrar && volverPauta(texto)) { const t = deshacerCambio(); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); }
+      const en = mostrar ? entender(texto) : null;   // V07: con tolerancia a lo que entrega el reconocimiento de voz
+      if (en && en.tipo === 'cambio') { const t = hacerCambio(en.pc); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); decir(t); }
+      else if (en && en.tipo === 'pauta') { const t = deshacerCambio(); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); }
+      else if (en && en.tipo === 'preguntar') { E.ui.push({ who: 'a', t: en.t }); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: en.t }); }
       else if (mostrar && volviCasa(texto)) { volverACasa(); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: 'De vuelta en casa: vuelve la pauta.' }); }
       else if (sample && !sinClaude) await turnoClaude(texto, !mostrar); else turnoLocal(texto);
     } catch (e) {
@@ -506,9 +584,8 @@
     syncFab();
     const f = $('iaFab'); (foco0 && foco0.isConnected && foco0 !== document.body ? foco0 : f).focus({ preventScroll: true });
   }
-  $('iaFab').addEventListener('click', abrirPanel);
   $('iaCerrar').addEventListener('click', cerrarPanel);
-  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && panelAbierto) cerrarPanel(); });
+  document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && panelAbierto) cerrarPanel(); else if (ev.key === 'Escape' && capaOn) cerrarCapa(); });
   new MutationObserver(syncFab).observe($('v-hoy'), { attributes: true, attributeFilter: ['class'] });
   // El temporizador cambia de alto (EMOM, aguantar, textos largos a 360 px): el botón se mantiene sobre él.
   const tCaja = document.querySelector('#timer > div');
@@ -604,6 +681,185 @@
   $('iaRecOk').addEventListener('click', pararVoz);
   $('iaRecX').addEventListener('click', () => { cortarDictado(); $('iaTxt').value = antes; });
 
+  /* ---------- V07: micrófono flotante en Hoy: capa sobre el contenido, sin cambiar de pantalla ---------- */
+  // Tocar = empieza a escuchar; tocar de nuevo o 2,5 s de silencio = envía. Solo pedidos de cambio o «vuelve a la pauta»:
+  // lo demás NO va a enviar() (turnoLocal reemplazaría toda la rutina de Hoy). Sin voz, abre el panel escrito de siempre.
+  const ALTERNATIVAS = 3;   // V07: maxAlternatives del reconocimiento. Sin verificar en teléfono; para volver atrás, poner 1.
+  const SILENCIO = 2500, CALMA = 700;
+  const NO_ENTENDI = 'No te entendí. Dime, por ejemplo: “cambia el segundo por uno de piernas”.';
+  const ESCUCHO = 'Te escucho… toca el micrófono para enviar.';
+  let capaOn = false, capaModo = null, capaRec = false, capaFin = false, procesando = false;
+  let segs = [], parcial = '', previoCapa = '', tSil = null, tCalma = null, tGlobo = null, yGlobo = 0;
+  const capa = $('iaCapa'), fab = $('iaFab');
+  const nCmp = s => norm(s).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\s+/g, ' ').trim();
+  function estadoCapa(t) { $('iaCapaEst').textContent = t || ''; }
+  function textoCapa() {   // lo dictado: finales + parcial (si el parcial ya trae lo acumulado, no se repite)
+    const fin = segs.map(a => a[0]).join(' ').trim(), p = parcial.trim();
+    if (!p) return fin;
+    return fin && !nCmp(p).startsWith(nCmp(fin)) ? fin + ' ' + p : p;
+  }
+  function mostrarTexto(t) { const c = $('iaCapaTxt'); c.textContent = t; c.scrollTop = c.scrollHeight; }
+  function hablando(on) {
+    clearTimeout(tCalma); capa.classList.toggle('habla', on && capaRec);
+    if (on) tCalma = setTimeout(() => capa.classList.remove('habla'), CALMA);
+  }
+  function capaGrabando(on) {
+    capaRec = on; escuchando = on;
+    fab.classList.toggle('rec', on); capa.classList.toggle('rec', on);
+    fab.setAttribute('aria-label', on ? 'Terminar y enviar' : 'Pídeme intercambiar un ejercicio');
+    if (on) estadoCapa(ESCUCHO); else { capa.classList.remove('habla'); clearTimeout(tSil); }
+  }
+  function responder(t, deshacer) {
+    $('iaCapaRespT').textContent = t; $('iaCapaResp').hidden = !t; $('iaDeshacer').hidden = !deshacer;
+  }
+  function abrirCapa() {
+    ocultarGlobo();
+    if (!capaOn) { capaOn = true; capa.hidden = false; fab.classList.add('capa'); }
+  }
+  function cerrarCapa() {
+    if (!capaOn) return;
+    capaFin = true; clearTimeout(tSil);
+    if (capaModo === 'sr' && rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
+    else if (capaModo === 'dict' && dict) { cancelado = true; dict.stop().catch(() => { }); }
+    capaGrabando(false); capaModo = null;
+    capaOn = false; capa.hidden = true; fab.classList.remove('capa');
+    fab.focus({ preventScroll: true });   // Hoy queda en el mismo scroll
+  }
+  function nuevaEscucha() { segs = []; parcial = ''; previoCapa = ''; capaFin = false; mostrarTexto(''); responder(''); }
+  const vozCapa = () => (dictEstado === 'fuera' && !!SR) || (dictEstado === 'ok' && !!dict);
+  function sinVoz(msg) {   // salida escrita: el panel de siempre con el campo y el aviso
+    if (capaOn) cerrarCapa();
+    abrirPanel(); micMsg(msg || MIC_MSG[dictEstado] || MIC_MSG.no); $('iaTxt').focus();
+  }
+  function trasResultado() {
+    mostrarTexto(textoCapa()); hablando(true);
+    clearTimeout(tSil); if (textoCapa()) tSil = setTimeout(terminarCapa, SILENCIO);   // silencio = envía
+  }
+  // Mismo camino de llamada que vozNavegador: dentro del toque, sin esperas antes de start().
+  function escucharCapa() {
+    if (rec || escuchando || procesando) return;   // un solo reconocimiento a la vez
+    if (dictEstado === 'ok' && dict) {
+      capaModo = 'dict'; cancelado = false;
+      dict.start().catch(e => {
+        const c = e && e.code;
+        if (c === 'not_granted') { dictEstado = 'negado'; sinVoz(MIC_MSG.negado); }
+        else if (capaOn) { capaGrabando(false); estadoCapa(c === 'dismissed' ? 'No se activó el micrófono. Tócalo de nuevo para intentarlo.' : 'No se pudo activar el dictado' + (c ? ' (' + c + ')' : '') + '.'); }
+      });
+      abrirCapa(); nuevaEscucha(); estadoCapa(ACTIVANDO); return;
+    }
+    const r = new SR(); r.lang = 'es-CL'; r.interimResults = true; r.continuous = true; r.maxAlternatives = ALTERNATIVAS;
+    r.onstart = () => { if (rec === r) capaGrabando(true); };
+    r.onsoundstart = r.onspeechstart = () => { if (rec === r) hablando(true); };
+    r.onsoundend = r.onspeechend = () => { if (rec === r) { clearTimeout(tCalma); capa.classList.remove('habla'); } };
+    r.onresult = ev => {
+      if (rec !== r) return;
+      const fin = []; let p = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        const x = ev.results[i];
+        if (!x.isFinal) { p += x[0].transcript + ' '; continue; }
+        const as = []; for (let j = 0; j < x.length; j++) if (x[j] && x[j].transcript && x[j].transcript.trim()) as.push(x[j].transcript.trim());
+        if (!as.length) continue;
+        const ya = fin.map(a => a[0]).join(' ');
+        if (fin.length && nCmp(as[0]).startsWith(nCmp(ya))) fin.length = 0;   // Android: finales acumulados → reemplaza
+        fin.push(as);
+      }
+      segs = fin; parcial = p.replace(/\s+/g, ' ').trim(); trasResultado();
+    };
+    r.onerror = ev => {
+      if (rec !== r) return;
+      const c = ev.error; r.__err = c;
+      if (c === 'aborted') return;
+      if (c === 'not-allowed' || c === 'service-not-allowed') { rec = null; capaGrabando(false); dictEstado = 'negado'; sinVoz(MIC_MSG.negado); return; }
+      if (c === 'network' || c === 'audio-capture') { rec = null; capaGrabando(false); sinVoz(VOZ_ERR[c]); return; }
+      estadoCapa(c === 'no-speech' ? 'No escuché nada. Toca el micrófono y habla.' : 'No se pudo usar el micrófono (' + c + ').');
+    };
+    r.onend = () => {
+      if (rec !== r) return;
+      rec = null; capaGrabando(false);
+      if (r.__err && !textoCapa()) { const m = $('iaCapaEst').textContent; estadoCapa(''); capaFin = true; responder(m || 'No escuché nada. Toca «Otra vez» y habla.'); return; }
+      procesarCapa();
+    };
+    rec = r; capaModo = 'sr';
+    try { r.start(); } catch (e) { rec = null; sinVoz('No se pudo activar el micrófono. ' + DICTA); return; }
+    abrirCapa(); nuevaEscucha(); estadoCapa(ACTIVANDO);
+  }
+  function terminarCapa() {   // tocar de nuevo o silencio: el texto se procesa al terminar (onend / onState)
+    clearTimeout(tSil);
+    if (capaModo === 'sr' && rec) { try { rec.stop(); } catch { } }
+    else if (capaModo === 'dict' && dict) dict.stop().catch(() => { });
+  }
+  // Opciones a probar: la mejor transcripción y, si el parser no la entiende, unas pocas con las alternativas.
+  function opciones() {
+    const base = segs.map(a => a[0]), out = [];
+    const junta = xs => [...xs, parcial].join(' ').replace(/\s+/g, ' ').trim();
+    out.push(textoCapa());
+    segs.forEach((a, i) => a.slice(1).forEach(alt => { const xs = base.slice(); xs[i] = alt; out.push(junta(xs)); }));
+    for (let j = 1; j < ALTERNATIVAS; j++) if (segs.some(a => a[j])) out.push(junta(segs.map(a => a[j] || a[0])));
+    return [...new Set(out.filter(Boolean))].slice(0, 12);
+  }
+  const ORD_CORTO = n => n + '.º';
+  async function procesarCapa() {
+    if (capaFin || !capaOn) return;
+    capaFin = true; estadoCapa('');
+    const ops = opciones();
+    if (!ops.length) { responder('No escuché nada. Toca «Otra vez» y habla.'); return; }
+    // Se queda con la opción que el parser entiende mejor (un cambio con grupo o ejercicio gana a uno sin ellos); empate: la primera.
+    let elegido = ops[0], en = null, nota = -1;
+    for (const o of ops) {
+      const x = entender(o), n = !x ? -1 : x.tipo === 'cambio' ? 10 + info(x.pc) : 5;
+      if (n > nota) { elegido = o; en = x; nota = n; }
+    }
+    mostrarTexto(elegido);
+    if (!en) { responder(NO_ENTENDI); return; }
+    if (en.tipo === 'preguntar') { responder(en.t); return; }
+    if (ocupado) { responder('IArnold está respondiendo otro mensaje. Toca «Otra vez» en un momento.'); return; }
+    procesando = true; ultimo = null; estadoCapa('IArnold está en eso…');
+    try { await enviar(elegido); } finally { procesando = false; estadoCapa(''); }
+    if (!capaOn) return;
+    if (en.tipo === 'pauta') { const m = E.ui[E.ui.length - 1]; responder(m && m.who === 'a' ? m.t : 'Listo.'); return; }
+    if (ultimo && ultimo.ok) {
+      responder('Cambié el ' + ORD_CORTO(ultimo.pos) + ': ' + (idx[ultimo.de]?.nombre || ultimo.de) + ' → ' + (idx[ultimo.a]?.nombre || ultimo.a) + ' (' + ultimo.dos + '). Solo por hoy.', true);
+      verCambio();
+    } else responder('No cambié nada. ' + (ultimo && ultimo.motivo ? ultimo.motivo : ''));
+  }
+  // Deja la fila cambiada arriba, sobre la parte transparente de la capa.
+  function verCambio() {
+    const nom = ultimo && idx[ultimo.a] ? idx[ultimo.a].nombre : '';
+    const fs = [...document.querySelectorAll('#v-hoy .row .cam')].map(c => c.closest('.row'));
+    const f = fs.find(x => x.querySelector('.nm').firstChild.textContent.trim() === nom) || fs.pop();
+    if (f) window.scrollTo(0, Math.max(0, f.getBoundingClientRect().top + window.scrollY - 96));
+  }
+  async function deshacerCapa() {
+    if (procesando || ocupado) return;
+    procesando = true;
+    try { await enviar('vuelve a la pauta'); } finally { procesando = false; }
+    const m = E.ui[E.ui.length - 1]; responder(m && m.who === 'a' ? m.t : 'Listo.');
+  }
+  function tocarFab() {
+    ocultarGlobo();
+    if (capaRec) { terminarCapa(); return; }   // tocar otra vez = enviar
+    if (procesando) return;
+    if (vozCapa()) { escucharCapa(); return; }
+    sinVoz();
+  }
+  fab.addEventListener('click', tocarFab);
+  $('iaOtraVez').addEventListener('click', () => { if (!capaRec && !procesando) { if (vozCapa()) escucharCapa(); else sinVoz(); } });
+  $('iaDeshacer').addEventListener('click', deshacerCapa);
+  $('iaCapaCerrar').addEventListener('click', cerrarCapa);
+  $('iaCapaArriba').addEventListener('click', cerrarCapa);
+  // Globo: al entrar a Hoy; se va solo a los 5 s, al tocar cualquier cosa o al hacer scroll. No recibe toques.
+  function ocultarGlobo() { clearTimeout(tGlobo); $('iaGlobo').hidden = true; }
+  function mostrarGlobo() {
+    if (fab.hidden || capaOn || panelAbierto) return;
+    $('iaGlobo').hidden = false; yGlobo = window.scrollY;
+    clearTimeout(tGlobo); tGlobo = setTimeout(ocultarGlobo, 5000);
+  }
+  document.addEventListener('pointerdown', ev => { if (!$('iaGlobo').hidden && ev.target !== fab && !fab.contains(ev.target)) ocultarGlobo(); }, true);
+  window.addEventListener('scroll', () => { if (!$('iaGlobo').hidden && Math.abs(window.scrollY - yGlobo) > 24) ocultarGlobo(); }, { passive: true });
+  let enHoy = $('v-hoy').classList.contains('on');
+  new MutationObserver(() => { const on = $('v-hoy').classList.contains('on'); if (on && !enHoy) mostrarGlobo(); if (!on) ocultarGlobo(); enHoy = on; }).observe($('v-hoy'), { attributes: true, attributeFilter: ['class'] });
+  mostrarGlobo();
+
   /* ---------- Arranque ---------- */
   async function capacidades() {
     if (!C || !C.use) { sinClaude = true; aviso(MODO_LOCAL); dictEstado = 'fuera'; return; }
@@ -612,10 +868,19 @@
       const cargando = $('iaMicMsg').textContent === MIC_MSG.cargando;
       if (!d) { dictEstado = 'no'; if (cargando) micMsg(MIC_MSG.no); return; }
       dict = d; dictEstado = 'ok'; if (cargando) micMsg('Listo: toca el micrófono para dictar.');
-      d.onPartial(({ text }) => { if (!cancelado) $('iaTxt').value = previo + text; });
-      d.onFinal(({ text }) => { if (!cancelado) { previo = previo + text + ' '; $('iaTxt').value = previo; } });
+      // V07: si el dictado lo abrió la capa de Hoy, el texto va a la capa (sin verificar con el dictado real de Claude).
+      d.onPartial(({ text }) => { if (capaModo === 'dict') { if (!capaFin) { parcial = String(text || ''); trasResultado(); } return; } if (!cancelado) $('iaTxt').value = previo + text; });
+      d.onFinal(({ text }) => { if (capaModo === 'dict') { if (!capaFin && String(text || '').trim()) { segs.push([String(text).trim()]); parcial = ''; trasResultado(); } return; } if (!cancelado) { previo = previo + text + ' '; $('iaTxt').value = previo; } });
       d.onState(({ state, reason }) => {
         arrancando = 0;
+        if (capaModo === 'dict') {
+          if (state === 'listening') { if (!capaFin) capaGrabando(true); return; }
+          const estaba = capaRec; capaGrabando(false); capaModo = null;
+          if (capaFin || dictEstado === 'negado') return;
+          if (textoCapa()) procesarCapa();
+          else { capaFin = true; responder(estaba ? 'No escuché nada. Toca «Otra vez» y habla.' : 'El dictado se detuvo antes de empezar' + (reason ? ' (' + (MOTIVO[reason] || reason) + ')' : '') + '. Toca «Otra vez».'); }
+          return;
+        }
         if (state === 'listening') { if (!cancelado) grabando(true); return; }
         const estaba = escuchando; grabando(false);
         if (dictEstado === 'negado') return;
