@@ -244,14 +244,14 @@
     E('machrow', 'Remo sentado en máquina', ['maquinas'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'FOusO8JMU3Q'),
     E('machcalf', 'Elevación de talones en máquina', ['maquinas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'dMxCXx7CQFo'),
     E('machcrunch', 'Abdominal en máquina', ['maquinas'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 60, 'pri', 'b5pAOJlPsEI'),
-    E('smithsquat', 'Sentadilla Smith en máquina', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'IkultBvIbIw'),
+    E('smithsquat', 'Sentadilla guiada en máquina Smith', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'IkultBvIbIw'),
     E('hacksquat', 'Sentadilla hack en máquina', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 2, [], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'P5GKCErO54g'),
     E('machkick', 'Patada de glúteo en máquina', ['maquinas'], 'aislamiento', ['gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'RT5ZuVCy5Ac', true),
     E('backext', 'Extensión de espalda en banco romano', ['maquinas'], 'bisagra', ['espalda', 'gluteos'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 60, 'pri', 'MpBAD9a3uD4'),
     E('machincline', 'Press inclinado en máquina', ['maquinas'], 'empuje_horizontal', ['pecho', 'hombros', 'triceps'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'O1hoMf5FtDQ'),
     E('machcurl', 'Curl de bíceps en máquina', ['maquinas'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'U1iY5dCxggg'),
     E('machhip', 'Hip thrust en máquina', ['maquinas'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 75, 'pri', '9XkmT9J83So'),
-    E('machdip', 'Fondos en máquina asistida', ['maquinas'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 1, ['fondos'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'lh5-K9Ll71s'),
+    E('machdip', 'Fondos asistidos en máquina', ['maquinas'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 1, ['fondos'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'lh5-K9Ll71s'),
     E('machtri', 'Extensión de tríceps en máquina', ['maquinas'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'RDGZcBxTE74'),
     // Polea
     E('cablecross', 'Cruce de poleas', ['polea'], 'aislamiento', ['pecho'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'XnaMi2Gb_9Q'),
@@ -271,15 +271,15 @@
     E('goodmorning', 'Inclinación de tronco con barra en la espalda', ['barra_olimpica'], 'bisagra', ['piernas', 'gluteos', 'espalda'], 2, ['carga_hombro_flexion', 'flexion_lumbar_cargada'], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'sPeRBdZ2bEo'),
     E('militarbar', 'Press militar con barra olímpica', ['barra_olimpica'], 'empuje_vertical', ['hombros', 'triceps', 'core'], 2, ['empuje_sobre_cabeza'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', 'xM2FGQuhZAY'),
     E('pendlay', 'Remo Pendlay con barra', ['barra_olimpica'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [6, 10] }, 90, 'pri', '7KZ-39A379Q'),
-    E('bblunge', 'Zancada con barra en la espalda', ['barra_olimpica'], 'zancada', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'auxnc7-yOqs', true),
+    E('bblunge', 'Zancada estática con barra en la espalda', ['barra_olimpica'], 'zancada', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'auxnc7-yOqs', true),
     E('bbincline', 'Press inclinado con barra', ['barra_olimpica', 'banco'], 'empuje_horizontal', ['pecho', 'hombros', 'triceps'], 2, [], [3, 4, 5], { r: [6, 10] }, 120, 'pri', '_1Q_5QSSP74'),
     E('landminerot', 'Rotación de tronco con barra en landmine', ['barra_olimpica'], 'core', ['core', 'hombros'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [8, 10] }, 60, 'pri', 'CQWAZ1wi8g8'),
     E('sumodl', 'Peso muerto sumo con barra', ['barra_olimpica'], 'bisagra', ['gluteos', 'piernas', 'espalda'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', '4RXrQhRYVUQ'),
-    E('bbrollout', 'Rueda abdominal con barra', ['barra_olimpica'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'Oni45uq7iw4'),
+    E('bbrollout', 'Rollout abdominal con barra', ['barra_olimpica'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'Oni45uq7iw4'),
     E('shrug', 'Encogimiento de hombros con barra', ['barra_olimpica'], 'aislamiento', ['hombros', 'espalda'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'grQ3s_zU9n4'),
     E('tbarrow', 'Remo en T con barra', ['barra_olimpica'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [8, 10] }, 90, 'pri', 'xuXQacmoUzg'),
     // TRX o anillas
-    E('trxknee', 'Rodillas al pecho con TRX', ['trx'], 'core', ['core'], 2, [], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'bEM7qW6a9zs')
+    E('trxknee', 'Recogida de rodillas con TRX', ['trx'], 'core', ['core'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'bEM7qW6a9zs')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
