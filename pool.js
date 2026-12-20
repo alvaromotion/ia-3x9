@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, 2026-12-18)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B y la V11; hoy 139 ejercicios, 2026-12-19)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -26,6 +26,8 @@
    la flexión en pica y el press de hombro sentado con mancuernas.
    V10 tanda B: +26 ejercicios (100 en total) y 6 implementos nuevos de gimnasio y de plaza,
    parque u hotel (máquinas, polea, barra olímpica, barras de plaza, TRX, escalón); ver el bloque V10.
+   V11: +39 ejercicios de gimnasio (139 en total), sin implementos nuevos: máquinas guiadas, polea,
+   barra olímpica, más pecho sin banco y core con implemento de gimnasio; ver el bloque V11. Todo sigue PROVISORIO.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -231,12 +233,58 @@
     E('stepup', 'Subida al escalón', ['escalon'], 'zancada', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'y6bVbtICZ7I', true),
     E('stepdown', 'Bajada controlada del escalón', ['escalon'], 'zancada', ['piernas', 'gluteos'], 1, [], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'X0QRvoKJEkc', true),
     E('calfraise', 'Elevación de talones en escalón', ['escalon'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'PyD1G3P7ml4'),
-    E('calfstretch', 'Estiramiento de pantorrilla en escalón', ['escalon'], 'elongacion', ['piernas'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'gTv3p0hostM', true)
+    E('calfstretch', 'Estiramiento de pantorrilla en escalón', ['escalon'], 'elongacion', ['piernas'], 1, [], [1, 1, 2], { s: 40 }, 10, 'calma', 'gTv3p0hostM', true),
+
+    /* V11 (2026-12-19): 39 ejercicios de gimnasio (máquinas, polea, barra olímpica; pecho sin banco y core con implemento de gimnasio).
+       PROVISORIOS: los eligió un chat de trabajo; el contenido real lo define el kinesiólogo. Videos comprobados en _trabajo/videos_v11.md. */
+    // Máquinas guiadas
+    E('hipabd', 'Abducción de cadera en máquina', ['maquinas'], 'aislamiento', ['gluteos', 'cadera'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', '-g5AF8wA740'),
+    E('hipadd', 'Aducción de cadera en máquina', ['maquinas'], 'aislamiento', ['piernas', 'cadera'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', '9EuO_mMQ3i8'),
+    E('pecdeck', 'Contractora de pecho en máquina', ['maquinas'], 'aislamiento', ['pecho'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'WKfTStqIXrw'),
+    E('machrow', 'Remo sentado en máquina', ['maquinas'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'FOusO8JMU3Q'),
+    E('machcalf', 'Elevación de talones en máquina', ['maquinas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'dMxCXx7CQFo'),
+    E('machcrunch', 'Abdominal en máquina', ['maquinas'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 60, 'pri', 'b5pAOJlPsEI'),
+    E('smithsquat', 'Sentadilla Smith en máquina', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'IkultBvIbIw'),
+    E('hacksquat', 'Sentadilla hack en máquina', ['maquinas'], 'sentadilla', ['piernas', 'gluteos'], 2, [], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'P5GKCErO54g'),
+    E('machkick', 'Patada de glúteo en máquina', ['maquinas'], 'aislamiento', ['gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'RT5ZuVCy5Ac', true),
+    E('backext', 'Extensión de espalda en banco romano', ['maquinas'], 'bisagra', ['espalda', 'gluteos'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 60, 'pri', 'MpBAD9a3uD4'),
+    E('machincline', 'Press inclinado en máquina', ['maquinas'], 'empuje_horizontal', ['pecho', 'hombros', 'triceps'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'O1hoMf5FtDQ'),
+    E('machcurl', 'Curl de bíceps en máquina', ['maquinas'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'U1iY5dCxggg'),
+    E('machhip', 'Hip thrust en máquina', ['maquinas'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 75, 'pri', '9XkmT9J83So'),
+    E('machdip', 'Fondos en máquina asistida', ['maquinas'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 1, ['fondos'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'lh5-K9Ll71s'),
+    E('machtri', 'Extensión de tríceps en máquina', ['maquinas'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'RDGZcBxTE74'),
+    // Polea
+    E('cablecross', 'Cruce de poleas', ['polea'], 'aislamiento', ['pecho'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'XnaMi2Gb_9Q'),
+    E('cablepress', 'Press de pecho de pie en polea', ['polea'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'FNgpIuoUf54'),
+    E('cablepallof', 'Press Pallof en polea', ['polea'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 12] }, 45, 'pri', 'W8Yf1uyUnoM', true),
+    E('woodchop', 'Leñador en polea', ['polea'], 'core', ['core', 'hombros'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [10, 12] }, 60, 'pri', 'LZiVz6fanjo', true),
+    E('cablekick', 'Patada de glúteo en polea', ['polea'], 'aislamiento', ['gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'frL1ODvCZWM', true),
+    E('pullthrough', 'Pull through en polea', ['polea'], 'bisagra', ['gluteos', 'piernas'], 1, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'i04NloqHYBE'),
+    E('ohtricep', 'Tríceps tras nuca en polea', ['polea'], 'aislamiento', ['triceps'], 1, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'Z8Qmv4ByV14'),
+    E('cablehammer', 'Curl martillo con cuerda en polea', ['polea'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'gL428OTY9Bo'),
+    E('cablelat', 'Elevación lateral en polea', ['polea'], 'aislamiento', ['hombros'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', 'OXLuvI4GF7E', true),
+    E('cablerow1', 'Remo a una mano en polea', ['polea'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'C7rxEp-078I', true),
+    E('cablecrunch', 'Abdominal arrodillado en polea', ['polea'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [12, 15] }, 60, 'pri', '2Y7Fntfv3_4'),
+    E('straightpull', 'Jalón con brazos rectos en polea', ['polea'], 'tiron_vertical', ['espalda'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'SRZLyyN4nPY'),
+    // Barra olímpica con rack
+    E('frontsquat', 'Sentadilla frontal con barra', ['barra_olimpica'], 'sentadilla', ['piernas', 'gluteos', 'core'], 3, ['carga_hombro_flexion'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', 'v_nvYjpX-iY'),
+    E('goodmorning', 'Inclinación de tronco con barra en la espalda', ['barra_olimpica'], 'bisagra', ['piernas', 'gluteos', 'espalda'], 2, ['carga_hombro_flexion', 'flexion_lumbar_cargada'], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'sPeRBdZ2bEo'),
+    E('militarbar', 'Press militar con barra olímpica', ['barra_olimpica'], 'empuje_vertical', ['hombros', 'triceps', 'core'], 2, ['empuje_sobre_cabeza'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', 'xM2FGQuhZAY'),
+    E('pendlay', 'Remo Pendlay con barra', ['barra_olimpica'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [6, 10] }, 90, 'pri', '7KZ-39A379Q'),
+    E('bblunge', 'Zancada con barra en la espalda', ['barra_olimpica'], 'zancada', ['piernas', 'gluteos'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'auxnc7-yOqs', true),
+    E('bbincline', 'Press inclinado con barra', ['barra_olimpica', 'banco'], 'empuje_horizontal', ['pecho', 'hombros', 'triceps'], 2, [], [3, 4, 5], { r: [6, 10] }, 120, 'pri', '_1Q_5QSSP74'),
+    E('landminerot', 'Rotación de tronco con barra en landmine', ['barra_olimpica'], 'core', ['core', 'hombros'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [8, 10] }, 60, 'pri', 'CQWAZ1wi8g8'),
+    E('sumodl', 'Peso muerto sumo con barra', ['barra_olimpica'], 'bisagra', ['gluteos', 'piernas', 'espalda'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', '4RXrQhRYVUQ'),
+    E('bbrollout', 'Rueda abdominal con barra', ['barra_olimpica'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'Oni45uq7iw4'),
+    E('shrug', 'Encogimiento de hombros con barra', ['barra_olimpica'], 'aislamiento', ['hombros', 'espalda'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'grQ3s_zU9n4'),
+    E('tbarrow', 'Remo en T con barra', ['barra_olimpica'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [8, 10] }, 90, 'pri', 'xuXQacmoUzg'),
+    // TRX o anillas
+    E('trxknee', 'Rodillas al pecho con TRX', ['trx'], 'core', ['core'], 2, [], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'bEM7qW6a9zs')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v10', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v11', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
