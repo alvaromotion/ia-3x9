@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13 y la V14; hoy 222 ejercicios, 2026-12-20)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13 y la V14; hoy 229 ejercicios, 2026-12-20)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -43,6 +43,8 @@
    PROVISORIOS: el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v14.md.
    V14 (v18): 3 implementos nuevos con 14 ejercicios (balón medicinal 5, pelota suiza 5, rueda abdominal 4): 222 en total; la
    página (implLocal de app.js) los reconoce al nombrarlos y reconoce «landmine» como barra olímpica. PROVISORIOS.
+   V14 (v19): +7 por implemento y grupo (pelota suiza: flexiones, elevación de cadera y press con mancuernas; balón medicinal:
+   sentadilla y zancada con giro; barra olímpica: curl; barra de dominadas: limpiaparabrisas): 229 en total. PROVISORIOS.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -393,12 +395,19 @@
     E('wheelknee', 'Rueda abdominal de rodillas', ['rueda_abdominal'], 'core', ['core'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'W4Ac2FvqSxY'),
     E('wheelstand', 'Rueda abdominal de pie', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [4, 8] }, 75, 'pri', 'iaEeVHea3Fc'),
     E('wheeldiag', 'Rueda abdominal en diagonal', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 8] }, 60, 'pri', 'kir_H0_TIlc'),
-    E('wheeltuck', 'Llevar las rodillas al pecho con pies en la rueda', ['rueda_abdominal'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'cdKg8XwxE8Q')
+    E('wheeltuck', 'Llevar las rodillas al pecho con pies en la rueda', ['rueda_abdominal'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'cdKg8XwxE8Q'),
+    E('swballpush', 'Flexiones con pies en la pelota suiza', ['pelota_suiza'], 'empuje_horizontal', ['pecho', 'triceps', 'core'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'M9dXapr3ids'),
+    E('swballhip', 'Elevación de cadera con pies en la pelota suiza', ['pelota_suiza'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 45, 'pri', 'EVIF3lzBo3E'),
+    E('swballpress', 'Press de pecho con mancuernas en pelota suiza', ['pelota_suiza', 'mancuernas'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 2, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'X0qgpQ-401k'),
+    E('bbcurl', 'Curl de bíceps con barra olímpica', ['barra_olimpica'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'a5mnZek1zR4'),
+    E('mbsquat', 'Sentadilla con balón medicinal al pecho', ['balon_medicinal'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '8xtgPHEJpIg'),
+    E('mblunge', 'Zancada con giro y balón medicinal', ['balon_medicinal'], 'zancada', ['piernas', 'gluteos', 'core'], 1, [], [3, 3, 4], { r: [8, 10] }, 60, 'pri', 'lwaYJP-HHT4', true),
+    E('wiper', 'Limpiaparabrisas colgado en la barra', ['barra_dominadas'], 'core', ['core'], 3, ['colgado'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'P0j68CkWQQs')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v18', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v19', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
