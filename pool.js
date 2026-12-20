@@ -45,6 +45,8 @@
    página (implLocal de app.js) los reconoce al nombrarlos y reconoce «landmine» como barra olímpica. PROVISORIOS.
    V14 (v19): +7 por implemento y grupo (pelota suiza: flexiones, elevación de cadera y press con mancuernas; balón medicinal:
    sentadilla y zancada con giro; barra olímpica: curl; barra de dominadas: limpiaparabrisas): 229 en total. PROVISORIOS.
+   V14 (v20): las 3 ruedas contraindicadas se llaman «Avance … con rueda abdominal»: con «Rueda abdominal …» como primeras
+   palabras, decir «tengo una rueda abdominal» daba la negativa de app.js en vez de reconocer el implemento.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -392,9 +394,9 @@
     E('swballtuck', 'Llevar las rodillas al pecho en la pelota suiza', ['pelota_suiza'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'IjyfOAqTlbs'),
     E('swballsquat', 'Sentadilla con pelota suiza en la pared', ['pelota_suiza'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'x6Wbg2IeEIg'),
     E('swballext', 'Hiperextensión sobre pelota suiza', ['pelota_suiza'], 'bisagra', ['espalda', 'gluteos'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 45, 'pri', '9sONNNNFv24'),
-    E('wheelknee', 'Rueda abdominal de rodillas', ['rueda_abdominal'], 'core', ['core'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'W4Ac2FvqSxY'),
-    E('wheelstand', 'Rueda abdominal de pie', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [4, 8] }, 75, 'pri', 'iaEeVHea3Fc'),
-    E('wheeldiag', 'Rueda abdominal en diagonal', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 8] }, 60, 'pri', 'kir_H0_TIlc'),
+    E('wheelknee', 'Avance con rueda abdominal de rodillas', ['rueda_abdominal'], 'core', ['core'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'W4Ac2FvqSxY'),
+    E('wheelstand', 'Avance con rueda abdominal de pie', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [4, 8] }, 75, 'pri', 'iaEeVHea3Fc'),
+    E('wheeldiag', 'Avance en diagonal con rueda abdominal', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 8] }, 60, 'pri', 'kir_H0_TIlc'),
     E('wheeltuck', 'Llevar las rodillas al pecho con pies en la rueda', ['rueda_abdominal'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'cdKg8XwxE8Q'),
     E('swballpush', 'Flexiones con pies en la pelota suiza', ['pelota_suiza'], 'empuje_horizontal', ['pecho', 'triceps', 'core'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'M9dXapr3ids'),
     E('swballhip', 'Elevación de cadera con pies en la pelota suiza', ['pelota_suiza'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 45, 'pri', 'EVIF3lzBo3E'),
@@ -407,7 +409,7 @@
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v19', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v20', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
