@@ -36,6 +36,7 @@
    suelo, pantorrillas, glúteos, core, espalda, tríceps y cardio; espalda sin implemento; pecho y core con banda;
    core en banco; espalda en máquina): 194 en total. PROVISORIOS: el contenido real lo define el kinesiólogo.
    Videos en _trabajo/videos_v13.md.
+   V13 (v16): superman, nadador y flexión lateral llevan flexion_lumbar_cargada ante la duda, como backext y los abdominales con carga.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -341,12 +342,12 @@
     E('dbfloor', 'Press en el suelo con mancuernas', ['mancuernas'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'y9XAsTx3XxQ'),
     E('dbcalf', 'Elevación de talones con mancuernas', ['mancuernas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'OF1lY_2uYc4'),
     E('dbhip', 'Elevación de cadera con mancuerna', ['mancuernas'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '7X5zdMn2tW0'),
-    E('dbsidebend', 'Flexión lateral de tronco con mancuerna', ['mancuernas'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'GuLLC9SWlV8', true),
+    E('dbsidebend', 'Flexión lateral de tronco con mancuerna', ['mancuernas'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'GuLLC9SWlV8', true),
     E('dbbentrow', 'Remo inclinado con mancuernas', ['mancuernas'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', '5b6KA3QIU1E'),
     E('dbkick', 'Patada de tríceps con mancuerna', ['mancuernas'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [10, 15] }, 45, 'pri', 'QALZRJ5Hr7U', true),
     E('dbthruster', 'Sentadilla con empuje de mancuernas', ['mancuernas'], 'sentadilla', ['piernas', 'hombros', 'cardio'], 2, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'NepZAvDeOwc'),
-    E('superman', 'Superman boca abajo', [], 'bisagra', ['espalda', 'gluteos'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'FWaMfMSJy3I'),
-    E('swimmer', 'Nadador boca abajo', [], 'core', ['espalda', 'core'], 1, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', '0-zdwjb-5t0'),
+    E('superman', 'Superman boca abajo', [], 'bisagra', ['espalda', 'gluteos'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'FWaMfMSJy3I'),
+    E('swimmer', 'Nadador boca abajo', [], 'core', ['espalda', 'core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [8, 12] }, 45, 'pri', '0-zdwjb-5t0'),
     E('bandfly', 'Cierre de pecho de pie con banda', ['banda'], 'aislamiento', ['pecho'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', '9tqWVytO8fU'),
     E('bandtwist', 'Torsión de tronco con banda', ['banda'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 12] }, 45, 'pri', 'Z7SBXcE_Vx4', true),
     E('benchleg', 'Elevación de piernas tendido en el banco', ['banco'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'XEm9V9nuUoM'),
@@ -355,7 +356,7 @@
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v15', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v16', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
