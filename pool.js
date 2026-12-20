@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13 y la V14; hoy 229 ejercicios, 2026-12-20)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13, la V14 y la V15; hoy 239 ejercicios, 2026-12-20)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -47,6 +47,10 @@
    sentadilla y zancada con giro; barra olímpica: curl; barra de dominadas: limpiaparabrisas): 229 en total. PROVISORIOS.
    V14 (v20): las 3 ruedas contraindicadas se llaman «Avance … con rueda abdominal»: con «Rueda abdominal …» como primeras
    palabras, decir «tengo una rueda abdominal» daba la negativa de app.js en vez de reconocer el implemento.
+   V15 (v21): 5 implementos nuevos, uno por máquina de cardio (bicicleta estática, trotadora, elíptica, máquina de remo,
+   escaladora), con 10 ejercicios de ritmo continuo o intervalos: 239 en total. La página (implLocal de app.js) los reconoce al
+   nombrarlos; «máquina de remo» ya no marca las máquinas guiadas. Trote y carrera llevan impacto; el remo, espalda baja. PROVISORIOS:
+   el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v15.md.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -70,7 +74,13 @@
     // V14: implementos nuevos (PROVISORIOS)
     { id: 'balon_medicinal', nombre: 'Balón medicinal' },
     { id: 'pelota_suiza', nombre: 'Pelota suiza (fitball)' },
-    { id: 'rueda_abdominal', nombre: 'Rueda abdominal' }
+    { id: 'rueda_abdominal', nombre: 'Rueda abdominal' },
+    // V15: máquinas de cardio, una por implemento (PROVISORIOS)
+    { id: 'bicicleta_estatica', nombre: 'Bicicleta estática' },
+    { id: 'trotadora', nombre: 'Trotadora (cinta de correr)' },
+    { id: 'eliptica', nombre: 'Elíptica' },
+    { id: 'maquina_remo', nombre: 'Máquina de remo' },
+    { id: 'escaladora', nombre: 'Escaladora (máquina de escalones)' }
   ];
 
   /* Etiquetas de contraindicación (qué carga o posición implica el ejercicio). */
@@ -404,12 +414,26 @@
     E('bbcurl', 'Curl de bíceps con barra olímpica', ['barra_olimpica'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'a5mnZek1zR4'),
     E('mbsquat', 'Sentadilla con balón medicinal al pecho', ['balon_medicinal'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '8xtgPHEJpIg'),
     E('mblunge', 'Zancada con giro y balón medicinal', ['balon_medicinal'], 'zancada', ['piernas', 'gluteos', 'core'], 1, [], [3, 3, 4], { r: [8, 10] }, 60, 'pri', 'lwaYJP-HHT4', true),
-    E('wiper', 'Limpiaparabrisas colgado en la barra', ['barra_dominadas'], 'core', ['core'], 3, ['colgado'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'P0j68CkWQQs')
+    E('wiper', 'Limpiaparabrisas colgado en la barra', ['barra_dominadas'], 'core', ['core'], 3, ['colgado'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'P0j68CkWQQs'),
+
+    /* V15 (2026-12-20): implementos nuevos (máquinas de cardio, cuerdas de batalla, rodillo de espuma, disco de peso).
+       PROVISORIOS: los eligió un chat de trabajo; el contenido real lo define el kinesiólogo.
+       Videos revisados con 6 fotogramas del storyboard de YouTube cada uno; ver _trabajo/videos_v15.md. */
+    E('bikecont', 'Pedaleo continuo en bicicleta estática', ['bicicleta_estatica'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', 'deKw7ml6vsY'),
+    E('bikeint', 'Intervalos en bicicleta estática', ['bicicleta_estatica'], 'cardio', ['cardio'], 2, [], [6, 8, 10], { s: 30 }, 60, 'pri', 'YIy3PY_fdYQ'),
+    E('treadwalk', 'Cuesta arriba caminando en trotadora', ['trotadora'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', 'CJkPhLyYyT8'),
+    E('treadjog', 'Trote en trotadora', ['trotadora'], 'cardio', ['cardio'], 1, ['impacto'], [2, 3, 4], { s: 180 }, 30, 'pri', '3YZLRiQbetE'),
+    E('treadint', 'Intervalos de carrera en trotadora', ['trotadora'], 'cardio', ['cardio'], 2, ['impacto'], [6, 8, 10], { s: 30 }, 60, 'pri', 'Nb6-4VlgHcM'),
+    E('ellcont', 'Ritmo continuo en elíptica', ['eliptica'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', '-vPOM0ULsg0'),
+    E('ellint', 'Intervalos en elíptica', ['eliptica'], 'cardio', ['cardio'], 2, [], [6, 8, 10], { s: 30 }, 60, 'pri', 'JgS5RLAHoBw'),
+    E('rowcont', 'Remada continua en máquina de remo', ['maquina_remo'], 'cardio', ['cardio'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { s: 180 }, 30, 'pri', 'kPA-X9IfBgU'),
+    E('rowint', 'Intervalos de remada en máquina de remo', ['maquina_remo'], 'cardio', ['cardio'], 2, ['flexion_lumbar_cargada'], [6, 8, 10], { s: 30 }, 60, 'pri', '-6Jw9q_R7YA'),
+    E('stepmill', 'Ritmo continuo en escaladora', ['escaladora'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', 'kUyaXV0RKko')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v20', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v21', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);

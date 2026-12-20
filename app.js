@@ -215,9 +215,14 @@
       // V10 tanda B: gimnasio y plaza, parque u hotel
       maquinas: /maquina/, polea: /polea/, barra_olimpica: /barra olimpica|\brack\b|\bjaula\b|landmine/, barras_plaza: /\bbarras\b|paralela|calistenia|barra baja/, trx: /\btrx\b|\banillas?\b|suspension/, escalon: /escalon|escalera|cajon|\bstep\b/,
       // V14: implementos nuevos (y «landmine» arriba, en barra olímpica)
-      balon_medicinal: /balon(es)? medicinal|pelotas? medicinal|medicine ball|slam ?ball|wall ?ball/, pelota_suiza: /pelotas? suizas?|balon(es)? suizos?|fit ?ball|swiss ball|(pelota|balon) de (pilates|yoga|ejercicio)|esferodinamia/, rueda_abdominal: /\bruedas?\b|ab ?wheel|rodillo abdominal/ };
+      balon_medicinal: /balon(es)? medicinal|pelotas? medicinal|medicine ball|slam ?ball|wall ?ball/, pelota_suiza: /pelotas? suizas?|balon(es)? suizos?|fit ?ball|swiss ball|(pelota|balon) de (pilates|yoga|ejercicio)|esferodinamia/, rueda_abdominal: /\bruedas?\b|ab ?wheel|rodillo abdominal/,
+      // V15: máquinas de cardio, una por implemento; «máquinas de cardio» marca las 3 más comunes (la persona confirma)
+      bicicleta_estatica: /bicicleta|\bbicis?\b|spinning|cicloergometro|maquinas? de cardio/, trotadora: /trotadora|caminadora|cintas? (de|para) (correr|trotar|caminar)|treadmill|maquinas? de cardio/, eliptica: /eliptica|elliptical|maquinas? de cardio/,
+      maquina_remo: /maquinas? (de|para) rem(o|ar)\b|remoergometro|ergometro de remo|\browers?\b|concept ?2/, escaladora: /escaladora|stepper|stair ?master|stairmill/ };
     // V10: «barra olímpica con discos» no es barra Z; «barra(s) de dominadas» no son barras de plaza.
-    const texto = { barra_z: /barras? olimpicas?|\brack\b|\bjaula\b|discos olimpicos/.test(t) && !/barra z\b/.test(t) ? '' : t, barras_plaza: t.replace(/\bbarras? (de |para )?(hacer )?(las )?dominadas?\b/g, ' ') };
+    const texto = { barra_z: /barras? olimpicas?|\brack\b|\bjaula\b|discos olimpicos/.test(t) && !/barra z\b/.test(t) ? '' : t, barras_plaza: t.replace(/\bbarras? (de |para )?(hacer )?(las )?dominadas?\b/g, ' '),
+      // V15: «máquina de remo», «máquinas de cardio» o «máquina elíptica» no son máquinas guiadas de fuerza
+      maquinas: t.replace(/\bmaquinas? (de |para )?(remo|remar|cardio|correr|trotar|caminar|eliptica|escaladora|trotadora|caminadora|spinning)\b/g, ' ') };
     return Object.keys(mapa).filter(k => mapa[k].test(texto[k] !== undefined ? texto[k] : t));
   }
   // Fuera de casa (o «solo»): lo que nombra reemplaza a lo confirmado.
