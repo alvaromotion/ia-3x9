@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13, la V14 y la V15; hoy 239 ejercicios, 2026-12-20)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13, la V14 y la V15; hoy 253 ejercicios, 2026-12-20)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -51,6 +51,9 @@
    escaladora), con 10 ejercicios de ritmo continuo o intervalos: 239 en total. La página (implLocal de app.js) los reconoce al
    nombrarlos; «máquina de remo» ya no marca las máquinas guiadas. Trote y carrera llevan impacto; el remo, espalda baja. PROVISORIOS:
    el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v15.md.
+   V15 (v22): 3 implementos corrientes más con 14 ejercicios: cuerdas de batalla (4), rodillo de espuma (4, de vuelta a la calma)
+   y disco de peso (6): 253 en total. «Cuerdas de batalla» ya no marca la cuerda de saltar ni «discos de peso» la barra Z.
+   El azote con cuerdas lleva empuje sobre la cabeza; la rotación sentado y el remo con disco, espalda baja. PROVISORIOS.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -80,7 +83,11 @@
     { id: 'trotadora', nombre: 'Trotadora (cinta de correr)' },
     { id: 'eliptica', nombre: 'Elíptica' },
     { id: 'maquina_remo', nombre: 'Máquina de remo' },
-    { id: 'escaladora', nombre: 'Escaladora (máquina de escalones)' }
+    { id: 'escaladora', nombre: 'Escaladora (máquina de escalones)' },
+    // V15 (v22): otros implementos corrientes (PROVISORIOS)
+    { id: 'cuerdas_batalla', nombre: 'Cuerdas de batalla' },
+    { id: 'rodillo', nombre: 'Rodillo de espuma' },
+    { id: 'disco', nombre: 'Disco de peso' }
   ];
 
   /* Etiquetas de contraindicación (qué carga o posición implica el ejercicio). */
@@ -428,12 +435,26 @@
     E('ellint', 'Intervalos en elíptica', ['eliptica'], 'cardio', ['cardio'], 2, [], [6, 8, 10], { s: 30 }, 60, 'pri', 'JgS5RLAHoBw'),
     E('rowcont', 'Remada continua en máquina de remo', ['maquina_remo'], 'cardio', ['cardio'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { s: 180 }, 30, 'pri', 'kPA-X9IfBgU'),
     E('rowint', 'Intervalos de remada en máquina de remo', ['maquina_remo'], 'cardio', ['cardio'], 2, ['flexion_lumbar_cargada'], [6, 8, 10], { s: 30 }, 60, 'pri', '-6Jw9q_R7YA'),
-    E('stepmill', 'Ritmo continuo en escaladora', ['escaladora'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', 'kUyaXV0RKko')
+    E('stepmill', 'Ritmo continuo en escaladora', ['escaladora'], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 180 }, 30, 'pri', 'kUyaXV0RKko'),
+    E('battlewave', 'Ondas alternas con cuerdas de batalla', ['cuerdas_batalla'], 'cardio', ['cardio', 'hombros', 'brazos'], 1, [], [3, 4, 5], { s: 30 }, 45, 'pri', 'mlaJuKvmG9I'),
+    E('battledouble', 'Ondas dobles con cuerdas de batalla', ['cuerdas_batalla'], 'cardio', ['cardio', 'hombros', 'core'], 2, [], [3, 4, 5], { s: 30 }, 45, 'pri', 'oE1ryYPy-xI'),
+    E('battleslam', 'Azote al suelo con cuerdas de batalla', ['cuerdas_batalla'], 'cardio', ['cardio', 'hombros', 'core'], 2, ['empuje_sobre_cabeza'], [3, 3, 4], { s: 20 }, 60, 'pri', '-TQi1OA0tUE'),
+    E('battlecircle', 'Círculos con cuerdas de batalla', ['cuerdas_batalla'], 'cardio', ['cardio', 'hombros'], 1, [], [3, 3, 4], { s: 30 }, 45, 'pri', 'SUk5pcsXuhg'),
+    E('foamquad', 'Liberación de cuádriceps con rodillo', ['rodillo'], 'movilidad', ['piernas'], 1, [], [1, 1, 2], { s: 45 }, 10, 'calma', 'VPB0iLeyMy0', true),
+    E('foamback', 'Liberación de espalda alta con rodillo', ['rodillo'], 'movilidad', ['espalda'], 1, [], [1, 1, 2], { s: 60 }, 10, 'calma', 'MjZKybHiJEg'),
+    E('foamglute', 'Liberación de glúteos con rodillo', ['rodillo'], 'movilidad', ['gluteos', 'cadera'], 1, [], [1, 1, 2], { s: 45 }, 10, 'calma', 'AgwLL-11rak', true),
+    E('foamcalf', 'Liberación de pantorrillas con rodillo', ['rodillo'], 'movilidad', ['piernas'], 1, [], [1, 1, 2], { s: 45 }, 10, 'calma', 'Frnf9lnk0HA', true),
+    E('platesquat', 'Sentadilla con disco al pecho', ['disco'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'Lse-nAqT8YI'),
+    E('platetwist', 'Rotación sentado con disco', ['disco'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 16] }, 45, 'pri', 'tNT7QMs5_u4'),
+    E('platefront', 'Elevación frontal con disco', ['disco'], 'aislamiento', ['hombros'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 's-IHAo3OE7A'),
+    E('platelunge', 'Zancada con disco al pecho', ['disco'], 'zancada', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [8, 10] }, 60, 'pri', 'rsCP5zV7Kh8', true),
+    E('platepush', 'Empuje de disco en el suelo', ['disco'], 'cardio', ['piernas', 'cardio'], 2, [], [3, 3, 4], { s: 20 }, 60, 'pri', 'isFXOw6lqZs'),
+    E('plateraise', 'Remo inclinado con disco', ['disco'], 'tiron_horizontal', ['espalda', 'brazos'], 1, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'W9OOctLVkmI')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v21', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v22', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
