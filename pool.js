@@ -29,7 +29,7 @@
    V11: +39 ejercicios de gimnasio (139 en total), sin implementos nuevos: máquinas guiadas, polea,
    barra olímpica, más pecho sin banco y core con implemento de gimnasio; ver el bloque V11. Todo sigue PROVISORIO.
    V12: +ejercicios para los implementos con pocos (plaza, TRX, escalón, cuerda, silla, barra Z,
-   kettlebell, banda, barra de dominadas, sin implemento); se publica por tandas (tanda 1: 160 en total).
+   kettlebell, banda, barra de dominadas, sin implemento); se publica por tandas (tanda 2: 181 en total).
    PROVISORIOS: el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v12.md.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
@@ -307,12 +307,33 @@
     E('ezskull', 'Press francés con barra Z', ['barra_z', 'banco'], 'aislamiento', ['triceps'], 2, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'p542qaoroJY'),
     E('ezrevcurl', 'Curl invertido con barra Z', ['barra_z'], 'aislamiento', ['brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'L8nn8FSBih0'),
     E('ezclose', 'Press cerrado con barra Z', ['barra_z', 'banco'], 'empuje_horizontal', ['triceps', 'pecho'], 2, [], [3, 3, 4], { r: [8, 10] }, 90, 'pri', 'Ph1IOujmWuA'),
-    E('ezpullover', 'Pullover con barra Z', ['barra_z', 'banco'], 'aislamiento', ['pecho', 'espalda'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'kSq91QFo0qw')
+    E('ezpullover', 'Pullover con barra Z', ['barra_z', 'banco'], 'aislamiento', ['pecho', 'espalda'], 2, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'kSq91QFo0qw'),
+    E('bbbridge', 'Elevación de cadera con barra en el suelo', ['barra_olimpica'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'mv4cRW8vF3c'),
+    E('hangleg', 'Levantamiento de piernas colgado en barra', ['barra_dominadas'], 'core', ['core'], 3, ['colgado'], [2, 3, 4], { r: [6, 10] }, 75, 'pri', 'Es85JYfy_i4'),
+    E('bandpullup', 'Dominada asistida con banda', ['barra_dominadas', 'banda'], 'tiron_vertical', ['espalda', 'brazos'], 2, ['colgado'], [3, 3, 4], { r: [5, 8] }, 90, 'pri', 'tnzDe_4WWX8'),
+    E('kbsldl', 'Peso muerto a una pierna con kettlebell', ['kettlebell'], 'bisagra', ['gluteos', 'piernas', 'core'], 2, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [8, 10] }, 75, 'pri', '_tserY9Wxkc', true),
+    E('kbtgu', 'Levantada turca con kettlebell', ['kettlebell'], 'core', ['core', 'hombros', 'gluteos'], 3, ['empuje_sobre_cabeza', 'carga_hombro_flexion'], [2, 3, 3], { r: [2, 4] }, 90, 'pri', 'FHXKZRoYCGA', true),
+    E('kbcarry', 'Paseo del granjero con kettlebell', ['kettlebell'], 'core', ['core', 'espalda', 'brazos'], 1, [], [3, 3, 4], { s: 40 }, 60, 'pri', '69hTPgHwA08'),
+    E('kbclean', 'Cargada con kettlebell', ['kettlebell'], 'bisagra', ['gluteos', 'piernas', 'hombros'], 2, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [6, 10] }, 75, 'pri', 'SAm6lqwHJFo', true),
+    E('kbtwist', 'Giro ruso con kettlebell', ['kettlebell'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [12, 20] }, 45, 'pri', 'wuc66c3DOQo'),
+    E('kblatlunge', 'Zancada lateral con kettlebell', ['kettlebell'], 'zancada', ['piernas', 'gluteos'], 2, [], [3, 3, 4], { r: [8, 10] }, 75, 'pri', 'EaCEXGsrdAE', true),
+    E('bandsquat', 'Sentadilla con banda en las rodillas', ['banda'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'QkJSDmcvgUY'),
+    E('bandkick', 'Patada de glúteo con banda', ['banda'], 'aislamiento', ['gluteos'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', '-PG4RVKukC4', true),
+    E('clamshell', 'Almeja con banda', ['banda'], 'aislamiento', ['gluteos', 'cadera'], 1, [], [2, 3, 4], { r: [12, 15] }, 45, 'pri', 'oiRDE-Vu4to', true),
+    E('bandbridge', 'Elevación de cadera con banda', ['banda'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'WFQUtQPKAvo'),
+    E('bandrdl', 'Peso muerto rumano con banda', ['banda'], 'bisagra', ['piernas', 'gluteos', 'espalda'], 1, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'lqaProW-104'),
+    E('kneepush', 'Flexiones con rodillas apoyadas', [], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [8, 15] }, 60, 'pri', 'QjN9gIpaOAQ'),
+    E('wallpush', 'Flexiones en la pared', [], 'empuje_horizontal', ['pecho', 'triceps'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'JkBOBJjb28w'),
+    E('archerpush', 'Flexiones arquero', [], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 3, [], [3, 3, 4], { r: [4, 8] }, 90, 'pri', '2Tmk_CVDeeE', true),
+    E('highknees', 'Rodillas arriba en el lugar', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', '3vRPtmqKuWg'),
+    E('skater', 'Patinador con salto lateral', [], 'cardio', ['cardio', 'piernas', 'gluteos'], 2, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', 'ahWRtEgpjAk'),
+    E('shadowbox', 'Golpes de boxeo al aire', [], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 45 }, 30, 'pri', 'MVUnw0GcZ1o'),
+    E('buttkick', 'Talones a los glúteos', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', 'rAYKPMhcnL0')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v12', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v13', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
