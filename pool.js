@@ -28,8 +28,9 @@
    parque u hotel (máquinas, polea, barra olímpica, barras de plaza, TRX, escalón); ver el bloque V10.
    V11: +39 ejercicios de gimnasio (139 en total), sin implementos nuevos: máquinas guiadas, polea,
    barra olímpica, más pecho sin banco y core con implemento de gimnasio; ver el bloque V11. Todo sigue PROVISORIO.
-   V12: +ejercicios para los implementos con pocos (plaza, TRX, escalón, cuerda, silla, barra Z,
-   kettlebell, banda, barra de dominadas, sin implemento); se publica por tandas (tanda 2: 181 en total).
+   V12: +42 ejercicios para los implementos con pocos (plaza, TRX, escalón, cuerda, silla, barra Z,
+   kettlebell, banda, barra de dominadas, sin implemento); se publicó por tandas (181 en total).
+   V12 videos: se revisaron 31 videos con duda; 3 se cambiaron (jalón al pecho, hip thrust, fondos en paralelas).
    PROVISORIOS: el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v12.md.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
@@ -212,7 +213,7 @@
     E('chestpress', 'Press de pecho en máquina', ['maquinas'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'N7DjfGB8-xY'),
     E('machshoulder', 'Press de hombros en máquina', ['maquinas'], 'empuje_vertical', ['hombros', 'triceps'], 1, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'A20O8ZMn190'),
     // Polea
-    E('latpull', 'Jalón al pecho en polea', ['polea'], 'tiron_vertical', ['espalda', 'brazos'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'x2Y6Mb41zjY'),
+    E('latpull', 'Jalón al pecho en polea', ['polea'], 'tiron_vertical', ['espalda', 'brazos'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'aPe_w7K7tWg'),
     E('cablerow', 'Remo sentado en polea', ['polea'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 12] }, 75, 'pri', 'JtTusrYzAos'),
     E('cablepush', 'Extensión de tríceps en polea', ['polea'], 'aislamiento', ['triceps', 'brazos'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'HAS8uy73HqM'),
     E('cableface', 'Face pull en polea', ['polea'], 'tiron_horizontal', ['hombros', 'espalda'], 1, [], [3, 3, 4], { r: [12, 15] }, 60, 'pri', 'UaZPhyztYNU'),
@@ -221,11 +222,11 @@
     E('backsquat', 'Sentadilla trasera con barra', ['barra_olimpica'], 'sentadilla', ['piernas', 'gluteos', 'core'], 2, ['carga_hombro_flexion'], [3, 4, 5], { r: [6, 10] }, 120, 'pri', 'dsCuiccYNGs'),
     E('benchpress', 'Press de banca con barra', ['barra_olimpica', 'banco'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 2, [], [3, 4, 5], { r: [6, 10] }, 120, 'pri', 'xxVztNVtoSE'),
     E('deadlift', 'Peso muerto convencional con barra', ['barra_olimpica'], 'bisagra', ['gluteos', 'piernas', 'espalda'], 2, ['flexion_lumbar_cargada'], [3, 4, 5], { r: [5, 8] }, 120, 'pri', '1-UFXJeP564'),
-    E('bbhipthrust', 'Hip thrust con barra', ['barra_olimpica', 'banco'], 'bisagra', ['gluteos', 'piernas'], 2, [], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'tu3w5HbLgoU'),
+    E('bbhipthrust', 'Hip thrust con barra', ['barra_olimpica', 'banco'], 'bisagra', ['gluteos', 'piernas'], 2, [], [3, 4, 5], { r: [8, 12] }, 90, 'pri', 'efe-QObKAZU'),
     // Barras de plaza o paralelas
     E('barpush', 'Flexiones inclinadas con manos en la barra', ['barras_plaza'], 'empuje_horizontal', ['pecho', 'triceps'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '5_qX6X_E-fM'),
     E('invrow', 'Remo invertido en barra baja', ['barras_plaza'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['colgado'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'GUJ8lC8aA7w'),
-    E('pardip', 'Fondos en paralelas', ['barras_plaza'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 3, ['fondos'], [3, 3, 4], { r: [6, 10] }, 90, 'pri', 'DcS44T6Y5GQ'),
+    E('pardip', 'Fondos en paralelas', ['barras_plaza'], 'empuje_vertical', ['triceps', 'pecho', 'hombros'], 3, ['fondos'], [3, 3, 4], { r: [6, 10] }, 90, 'pri', 'vtEvQ-jHgfU'),
     E('parknee', 'Elevación de rodillas en paralelas', ['barras_plaza'], 'core', ['core'], 2, ['fondos'], [2, 3, 4], { r: [8, 12] }, 60, 'pri', 'DXBxJtzs4ws'),
     // TRX o anillas
     E('trxrow', 'Remo con TRX', ['trx'], 'tiron_horizontal', ['espalda', 'brazos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'ayczi-0DrAU'),
@@ -333,7 +334,7 @@
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v13', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v14', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
