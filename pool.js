@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13 y la V14; hoy 208 ejercicios, 2026-12-20)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12, la V13 y la V14; hoy 222 ejercicios, 2026-12-20)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -41,6 +41,8 @@
    renegado; polea: peso muerto rumano y patada lateral; máquinas: torsión de tronco y remo con apoyo de pecho; banda: flexiones
    y rotación diagonal; TRX: elevación en Y y remo a una mano; escalón: subidas rápidas; cuerda: salto cruzado): 208 en total.
    PROVISORIOS: el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v14.md.
+   V14 (v18): 3 implementos nuevos con 14 ejercicios (balón medicinal 5, pelota suiza 5, rueda abdominal 4): 222 en total; la
+   página (implLocal de app.js) los reconoce al nombrarlos y reconoce «landmine» como barra olímpica. PROVISORIOS.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -60,7 +62,11 @@
     { id: 'barra_olimpica', nombre: 'Barra olímpica con rack' },
     { id: 'barras_plaza', nombre: 'Barras de plaza o paralelas' },
     { id: 'trx', nombre: 'TRX o anillas' },
-    { id: 'escalon', nombre: 'Escalón o cajón' }
+    { id: 'escalon', nombre: 'Escalón o cajón' },
+    // V14: implementos nuevos (PROVISORIOS)
+    { id: 'balon_medicinal', nombre: 'Balón medicinal' },
+    { id: 'pelota_suiza', nombre: 'Pelota suiza (fitball)' },
+    { id: 'rueda_abdominal', nombre: 'Rueda abdominal' }
   ];
 
   /* Etiquetas de contraindicación (qué carga o posición implica el ejercicio). */
@@ -373,12 +379,26 @@
     E('trxy', 'Elevación en Y con TRX', ['trx'], 'aislamiento', ['hombros', 'espalda'], 1, ['carga_hombro_flexion'], [3, 3, 4], { r: [10, 12] }, 45, 'pri', 'd0WlUXVAP1o'),
     E('trxrow1', 'Remo a una mano con TRX', ['trx'], 'tiron_horizontal', ['espalda', 'brazos', 'core'], 2, [], [3, 3, 4], { r: [8, 10] }, 60, 'pri', '5XajrlJYWTg', true),
     E('stepfast', 'Subidas rápidas al escalón', ['escalon'], 'cardio', ['cardio', 'piernas'], 1, [], [2, 3, 4], { s: 40 }, 30, 'pri', '25XkRVg1Tnw'),
-    E('ropecross', 'Salto de cuerda cruzado', ['cuerda'], 'cardio', ['cardio', 'piernas'], 3, ['impacto'], [3, 3, 4], { s: 20 }, 60, 'pri', 'W32CI7ekbRs')
+    E('ropecross', 'Salto de cuerda cruzado', ['cuerda'], 'cardio', ['cardio', 'piernas'], 3, ['impacto'], [3, 3, 4], { s: 20 }, 60, 'pri', 'W32CI7ekbRs'),
+    E('mbslam', 'Golpe de balón medicinal contra el suelo', ['balon_medicinal'], 'cardio', ['cardio', 'core', 'hombros'], 2, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [10, 12] }, 60, 'pri', 'dqsUiqXtI0A'),
+    E('mbwall', 'Sentadilla con lanzamiento de balón a la pared', ['balon_medicinal'], 'sentadilla', ['piernas', 'hombros', 'cardio'], 2, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'CKtBasC1aDo'),
+    E('mbchest', 'Pase de pecho con balón medicinal', ['balon_medicinal'], 'empuje_horizontal', ['pecho', 'triceps', 'cardio'], 1, [], [3, 3, 4], { r: [10, 12] }, 45, 'pri', 'zjw_OdpJTPY'),
+    E('mblateral', 'Lanzamiento lateral de balón medicinal', ['balon_medicinal'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 10] }, 45, 'pri', '50yKc_suONg', true),
+    E('mbrot', 'Rotación sentado con balón medicinal', ['balon_medicinal'], 'core', ['core'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 16] }, 45, 'pri', '3heSOjgPFP0'),
+    E('swballcurl', 'Curl femoral con pelota suiza', ['pelota_suiza'], 'bisagra', ['piernas', 'gluteos'], 2, [], [3, 3, 4], { r: [8, 12] }, 60, 'pri', 'iPczNzxzkSA'),
+    E('swballcrunch', 'Abdominal sobre pelota suiza', ['pelota_suiza'], 'core', ['core'], 1, [], [2, 3, 4], { r: [12, 15] }, 45, 'pri', 'm3LDFZxKdgI'),
+    E('swballtuck', 'Llevar las rodillas al pecho en la pelota suiza', ['pelota_suiza'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'IjyfOAqTlbs'),
+    E('swballsquat', 'Sentadilla con pelota suiza en la pared', ['pelota_suiza'], 'sentadilla', ['piernas', 'gluteos'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', 'x6Wbg2IeEIg'),
+    E('swballext', 'Hiperextensión sobre pelota suiza', ['pelota_suiza'], 'bisagra', ['espalda', 'gluteos'], 1, ['flexion_lumbar_cargada'], [2, 3, 4], { r: [10, 15] }, 45, 'pri', '9sONNNNFv24'),
+    E('wheelknee', 'Rueda abdominal de rodillas', ['rueda_abdominal'], 'core', ['core'], 2, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 10] }, 60, 'pri', 'W4Ac2FvqSxY'),
+    E('wheelstand', 'Rueda abdominal de pie', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [4, 8] }, 75, 'pri', 'iaEeVHea3Fc'),
+    E('wheeldiag', 'Rueda abdominal en diagonal', ['rueda_abdominal'], 'core', ['core'], 3, ['carga_hombro_flexion'], [2, 3, 4], { r: [6, 8] }, 60, 'pri', 'kir_H0_TIlc'),
+    E('wheeltuck', 'Llevar las rodillas al pecho con pies en la rueda', ['rueda_abdominal'], 'core', ['core', 'hombros'], 2, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', 'cdKg8XwxE8Q')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v17', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v18', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);

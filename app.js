@@ -213,7 +213,9 @@
     t = sinNegados(t);
     const mapa = { mat: /\bmat\b|colchoneta/, mancuernas: /mancuerna|pesas sueltas|dumbbell/, kettlebell: /kettlebell|\bkb\b/, barra_z: /barra z\b|barra con discos|\bdiscos\b/, banda: /banda|elastic|\bligas?\b|\bgomas?\b/, banco: /\bbanco|\bbanca\b/, barra_dominadas: /dominada/, cuerda: /cuerda/, silla: /silla/,
       // V10 tanda B: gimnasio y plaza, parque u hotel
-      maquinas: /maquina/, polea: /polea/, barra_olimpica: /barra olimpica|\brack\b|\bjaula\b/, barras_plaza: /\bbarras\b|paralela|calistenia|barra baja/, trx: /\btrx\b|\banillas?\b|suspension/, escalon: /escalon|escalera|cajon|\bstep\b/ };
+      maquinas: /maquina/, polea: /polea/, barra_olimpica: /barra olimpica|\brack\b|\bjaula\b|landmine/, barras_plaza: /\bbarras\b|paralela|calistenia|barra baja/, trx: /\btrx\b|\banillas?\b|suspension/, escalon: /escalon|escalera|cajon|\bstep\b/,
+      // V14: implementos nuevos (y «landmine» arriba, en barra olímpica)
+      balon_medicinal: /balon(es)? medicinal|pelotas? medicinal|medicine ball|slam ?ball|wall ?ball/, pelota_suiza: /pelotas? suizas?|balon(es)? suizos?|fit ?ball|swiss ball|(pelota|balon) de (pilates|yoga|ejercicio)|esferodinamia/, rueda_abdominal: /\bruedas?\b|ab ?wheel|rodillo abdominal/ };
     // V10: «barra olímpica con discos» no es barra Z; «barra(s) de dominadas» no son barras de plaza.
     const texto = { barra_z: /barras? olimpicas?|\brack\b|\bjaula\b|discos olimpicos/.test(t) && !/barra z\b/.test(t) ? '' : t, barras_plaza: t.replace(/\bbarras? (de |para )?(hacer )?(las )?dominadas?\b/g, ' ') };
     return Object.keys(mapa).filter(k => mapa[k].test(texto[k] !== undefined ? texto[k] : t));
