@@ -1,4 +1,4 @@
-/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B y la V11; hoy 139 ejercicios, 2026-12-19)
+/* IArnold — POOL PROVISORIO (V03, ampliado en la V09 tanda A, la V10 tanda B, la V11, la V12 y la V13; hoy 194 ejercicios, 2026-12-20)
    PROVISORIO: lo armó un chat de trabajo para la demo. El contenido real
    (ejercicios, rangos, contraindicaciones) lo define el kinesiólogo.
    45 ejercicios, todos con ficha (EX) y video:
@@ -32,6 +32,10 @@
    kettlebell, banda, barra de dominadas, sin implemento); se publicó por tandas (181 en total).
    V12 videos: se revisaron 31 videos con duda; 3 se cambiaron (jalón al pecho, hip thrust, fondos en paralelas).
    PROVISORIOS: el contenido real lo define el kinesiólogo. Videos en _trabajo/videos_v12.md.
+   V13: +13 ejercicios donde un implemento corriente tenía 0 o 1 en un grupo muscular (mancuernas: pecho en el
+   suelo, pantorrillas, glúteos, core, espalda, tríceps y cardio; espalda sin implemento; pecho y core con banda;
+   core en banco; espalda en máquina): 194 en total. PROVISORIOS: el contenido real lo define el kinesiólogo.
+   Videos en _trabajo/videos_v13.md.
    Corre igual en la página (window.IARNOLD_POOL) y en node (module.exports). */
 (function (root) {
   const IMPLEMENTOS = [
@@ -329,12 +333,29 @@
     E('highknees', 'Rodillas arriba en el lugar', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', '3vRPtmqKuWg'),
     E('skater', 'Patinador con salto lateral', [], 'cardio', ['cardio', 'piernas', 'gluteos'], 2, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', 'ahWRtEgpjAk'),
     E('shadowbox', 'Golpes de boxeo al aire', [], 'cardio', ['cardio'], 1, [], [2, 3, 4], { s: 45 }, 30, 'pri', 'MVUnw0GcZ1o'),
-    E('buttkick', 'Talones a los glúteos', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', 'rAYKPMhcnL0')
+    E('buttkick', 'Talones a los glúteos', [], 'cardio', ['cardio', 'piernas'], 1, ['impacto'], [2, 3, 4], { s: 30 }, 30, 'pri', 'rAYKPMhcnL0'),
+
+    /* V13 (2026-12-20): huecos de implemento × grupo muscular (mancuernas, peso corporal, banda, banco, máquinas).
+       PROVISORIOS: los eligió un chat de trabajo; el contenido real lo define el kinesiólogo.
+       Videos revisados con 6 fotogramas del storyboard de YouTube cada uno; ver _trabajo/videos_v13.md. */
+    E('dbfloor', 'Press en el suelo con mancuernas', ['mancuernas'], 'empuje_horizontal', ['pecho', 'triceps', 'hombros'], 1, [], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'y9XAsTx3XxQ'),
+    E('dbcalf', 'Elevación de talones con mancuernas', ['mancuernas'], 'aislamiento', ['piernas'], 1, [], [3, 3, 4], { r: [12, 20] }, 45, 'pri', 'OF1lY_2uYc4'),
+    E('dbhip', 'Elevación de cadera con mancuerna', ['mancuernas'], 'bisagra', ['gluteos', 'piernas'], 1, [], [3, 3, 4], { r: [10, 15] }, 60, 'pri', '7X5zdMn2tW0'),
+    E('dbsidebend', 'Flexión lateral de tronco con mancuerna', ['mancuernas'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'GuLLC9SWlV8', true),
+    E('dbbentrow', 'Remo inclinado con mancuernas', ['mancuernas'], 'tiron_horizontal', ['espalda', 'brazos'], 2, ['flexion_lumbar_cargada'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', '5b6KA3QIU1E'),
+    E('dbkick', 'Patada de tríceps con mancuerna', ['mancuernas'], 'aislamiento', ['triceps'], 1, [], [3, 3, 4], { r: [10, 15] }, 45, 'pri', 'QALZRJ5Hr7U', true),
+    E('dbthruster', 'Sentadilla con empuje de mancuernas', ['mancuernas'], 'sentadilla', ['piernas', 'hombros', 'cardio'], 2, ['empuje_sobre_cabeza'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', 'NepZAvDeOwc'),
+    E('superman', 'Superman boca abajo', [], 'bisagra', ['espalda', 'gluteos'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'FWaMfMSJy3I'),
+    E('swimmer', 'Nadador boca abajo', [], 'core', ['espalda', 'core'], 1, [], [2, 3, 4], { r: [8, 12] }, 45, 'pri', '0-zdwjb-5t0'),
+    E('bandfly', 'Cierre de pecho de pie con banda', ['banda'], 'aislamiento', ['pecho'], 1, [], [3, 3, 4], { r: [12, 15] }, 45, 'pri', '9tqWVytO8fU'),
+    E('bandtwist', 'Torsión de tronco con banda', ['banda'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 12] }, 45, 'pri', 'Z7SBXcE_Vx4', true),
+    E('benchleg', 'Elevación de piernas tendido en el banco', ['banco'], 'core', ['core'], 1, [], [2, 3, 4], { r: [10, 15] }, 45, 'pri', 'XEm9V9nuUoM'),
+    E('machpullup', 'Dominadas asistidas en máquina', ['maquinas'], 'tiron_vertical', ['espalda', 'brazos'], 1, ['colgado', 'carga_hombro_flexion'], [3, 3, 4], { r: [8, 12] }, 75, 'pri', '6VjzAVvSmTo')
   ];
 
   const FOCOS = ['pecho', 'hombros', 'espalda', 'piernas', 'gluteos', 'core', 'brazos', 'cardio', 'cuerpo_completo'];
 
-  const POOL = { version: 'provisorio-v14', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
+  const POOL = { version: 'provisorio-v15', provisorio: true, IMPLEMENTOS, ETIQUETAS, RESTRICCIONES, PERFIL_EJEMPLO, EJERCICIOS, FOCOS };
   if (typeof module !== 'undefined' && module.exports) module.exports = POOL;
   else root.IARNOLD_POOL = POOL;
 })(typeof window !== 'undefined' ? window : globalThis);
