@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es-CL">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#15171b">
+<meta name="robots" content="noindex,nofollow">
+<title>Ficha de evaluación</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<style>
+/* Ficha del profesional (V17-B). Mismos colores y letras que index.html. No guarda ni envía nada: solo arma un enlace. */
+:root{color-scheme:dark;--bg:#15171b;--card:#1e2126;--line:#2c3037;--ink:#f1f3f5;--mute:#9aa3ad;--g:#2fd35a;--gd:#1d8f3c;--r:#e5484d;--safe-b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.45 Barlow,system-ui,sans-serif}
+h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0;letter-spacing:.2px}
+h1{font-size:36px}h2{font-size:24px;margin:28px 0 8px}
+main{max-width:640px;margin:0 auto;padding:24px 16px calc(48px + var(--safe-b))}
+p{margin:8px 0}.note{font-size:14px;color:var(--mute);margin:6px 0}
+label.c,.lab{display:block;font-weight:600;margin:16px 0 6px}
+input[type=text],input[type=search],input[type=date],input[type=number],select,textarea{width:100%;min-width:0;font:16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 12px}
+textarea{padding:10px 12px;font:13px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+[aria-invalid=true]{border-color:var(--r)!important}
+button{font:600 16px Barlow,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:0 14px;cursor:pointer}
+.go{background:var(--g);color:#0c1a10;border-color:var(--g)}
+.cta{width:100%;min-height:54px;font-size:18px;margin-top:16px}
+:is(button,input,select,textarea,summary):focus-visible,.seg input:focus-visible+span{outline:2px solid var(--g);outline-offset:2px}
+.seg{display:flex;gap:8px;border:0;padding:0;margin:0}
+.seg label{flex:1;position:relative}
+.seg input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.seg span{display:grid;place-items:center;text-align:center;min-height:48px;padding:4px 6px;line-height:1.15;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600}
+.seg input:checked+span{background:var(--g);color:#0c1a10;border-color:var(--g)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:12px;min-height:48px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:8px;cursor:pointer}
+.chk input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--g)}
+.chk small{display:block;color:var(--mute);font-size:14px}
+details{border:1px solid var(--line);border-radius:14px;padding:0 14px;margin-top:12px}
+details[open]{padding-bottom:14px}
+summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;font-weight:600;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}summary::after{content:"▸";color:var(--mute)}details[open]>summary::after{content:"▾"}
+.pat{display:grid;grid-template-columns:1fr 160px;gap:10px;align-items:center;margin-top:8px}
+#lista{max-height:330px;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;border:1px solid var(--line);border-radius:12px;padding:0 8px 8px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin-top:12px}
+.box ul{margin:4px 0;padding-left:1.2em}.box b.n{color:var(--g);font:800 22px "Barlow Condensed",sans-serif}
+#cuenta table{width:100%;border-collapse:collapse;font-size:15px}#cuenta td,#cuenta th{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line);font-weight:500}#cuenta :is(td,th):first-child{text-align:left}#cuenta th{color:var(--mute)}
+#errores{border-color:var(--r)}.cero{color:var(--r)}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.les{display:grid;grid-template-columns:1fr 92px 48px;gap:8px;margin-top:10px}.les .chk{grid-column:1/-1;margin-top:0;padding:10px 12px}.les button{padding:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ficha de evaluación</h1>
+  <p>La llena el profesional después de evaluar a la persona. Al final entrega un enlace: la persona lo abre en su teléfono y IArnold arma sus rutinas solo dentro de estas reglas.</p>
+  <p class="note">Esta página no guarda ni envía nada. Si la cierras, se pierde lo que llenaste. Contenido provisorio.</p>
+
+  <form id="f" autocomplete="off" novalidate>
+    <h2>La persona y la evaluación</h2>
+    <label class="c" for="alias">Alias de la persona</label>
+    <input type="text" id="alias" maxlength="20" aria-describedby="aliasN">
+    <p class="note" id="aliasN">Un apodo, no el nombre completo. No pongas RUT, teléfono ni correo.</p>
+    <label class="c" for="prof">Quién evaluó</label>
+    <input type="text" id="prof" maxlength="40">
+    <label class="c" for="fecha">Fecha de la evaluación</label>
+    <input type="date" id="fecha">
+
+    <h2>Señales de alarma</h2>
+    <div class="box"><ul id="senales"></ul><p class="note">Con cualquiera de estas no se genera la evaluación: corresponde derivar.</p></div>
+    <label class="chk"><input type="checkbox" id="sinAlarma"><span>Revisé las señales de alarma y no presenta ninguna</span></label>
+
+    <h2>Nivel</h2>
+    <span class="lab" id="nivelL">Nivel general</span>
+    <div class="seg" id="nivel" role="radiogroup" aria-labelledby="nivelL"></div>
+    <p class="note">Entran los ejercicios de ese nivel o menos.</p>
+    <details><summary>Nivel por tipo de movimiento</summary><div id="patrones"></div></details>
+
+    <h2>Restricciones</h2>
+    <p class="note">Cada una bloquea ejercicios. No existe «permitido con condiciones».</p>
+    <div id="restr"></div>
+
+    <h2>Ejercicios</h2>
+    <div class="seg" id="modo" role="radiogroup" aria-label="Qué ejercicios entran"></div>
+    <p class="note" id="modoN"></p>
+    <div id="ejs" hidden>
+      <label class="c" for="busca">Buscar ejercicio</label>
+      <input type="search" id="busca" placeholder="Por ejemplo: sentadilla">
+      <p class="note" id="marcados" role="status"></p>
+      <div id="lista"></div>
+    </div>
+
+    <details id="opc"><summary>Datos opcionales (sin validar)</summary>
+      <p class="note">Son una propuesta: se guardan y la persona los ve en su plan, pero no cambian sus rutinas. Llena solo lo que se vaya a usar: viajan en el enlace, y las lesiones son datos de salud.</p>
+      <div class="dos"><div><label class="c" for="obj">Objetivo</label><select id="obj"></select></div><div><label class="c" for="obj2">Secundario</label><select id="obj2"></select></div></div>
+      <label class="c" for="exp">Experiencia entrenando</label><select id="exp"></select>
+      <div class="dos"><div><label class="c" for="dias">Días por semana</label><select id="dias"></select></div><div><label class="c" for="min">Minutos por sesión</label><select id="min"></select></div></div>
+      <span class="lab">Lesiones antiguas</span><div id="les"></div>
+      <button type="button" id="lesMas" style="margin-top:10px">Agregar una lesión</button>
+      <label class="c" for="reeval">Reevaluar el</label><input type="date" id="reeval">
+    </details>
+
+    <h2>Qué le queda</h2>
+    <div class="box" id="cuenta" role="status"></div>
+    <div class="box" id="errores" role="alert" tabindex="-1" hidden></div>
+    <button type="submit" class="go cta">Generar enlace</button>
+  </form>
+
+  <section id="salida" hidden>
+    <h2 id="salT" tabindex="-1">Enlace listo</h2>
+    <p id="salQ"></p>
+    <button type="button" class="go cta" id="cEnlace">Copiar enlace</button>
+    <button type="button" class="cta" id="cCodigo" style="margin-top:8px">Copiar código</button>
+    <p class="note" id="copMsg" role="status"></p>
+    <label class="c" for="enlace">Enlace</label><textarea id="enlace" rows="6" readonly></textarea>
+    <div class="box"><p><b>Antes de mandarlo</b></p><ul>
+      <li>El enlace no está cifrado: quien lo tenga puede leer la evaluación. Mándalo solo a la persona.</li>
+      <li>Queda guardado en el chat por donde lo mandes.</li>
+      <li>Si a la persona no se le abre en su navegador de siempre, puede copiarlo y pegarlo en la app: Plan, «Pegar evaluación».</li></ul></div>
+  </section>
+</main>
+<script src="pool.js?v=24"></script>
+<script src="motor.js?v=24"></script>
+<script src="perfiles.js?v=24"></script>
+<script>
+{
+  const P = window.IARNOLD_POOL, M = window.IARNOLD_MOTOR, F = window.IARNOLD_PERFILES;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const may = t => t[0].toUpperCase() + t.slice(1);
+  const hoy = M.fechaLocal(new Date()), TODO = P.IMPLEMENTOS.map(i => i.id);
+  const ops = (o, vacio) => '<option value="">' + vacio + '</option>' + Object.keys(o).map(k => '<option value="' + esc(k) + '">' + esc(may(String(o[k]))) + '</option>').join('');
+  const lista = xs => Object.fromEntries(xs.map(x => [x, x]));
+  const radios = (n, o, sel) => Object.keys(o).map(k => '<label><input type="radio" name="' + n + '" value="' + k + '"' + (k === sel ? ' checked' : '') + '><span>' + o[k] + '</span></label>').join('');
+
+  $('fecha').value = hoy; $('fecha').max = hoy;
+  $('senales').innerHTML = F.SENALES.map(s => '<li>' + esc(s) + '</li>').join('');
+  $('nivel').innerHTML = radios('nivel', { 1: 'Nivel 1', 2: 'Nivel 2', 3: 'Nivel 3' });
+  $('modo').innerHTML = radios('modo', { todos: 'Todos', excluir: 'Quitar algunos', solo: 'Solo estos' }, 'todos');
+  const patrones = [...new Set(P.EJERCICIOS.map(e => e.patron))];   // salen del pool: sin otra lista que mantener
+  $('patrones').innerHTML = patrones.map(p => '<div class="pat"><label for="p_' + p + '">' + esc(may(P.PATRONES[p] || p)) + '</label><select id="p_' + p + '" data-p="' + p + '"><option value="">Igual al general</option><option value="1">Nivel 1</option><option value="2">Nivel 2</option><option value="3">Nivel 3</option></select></div>').join('');
+  $('restr').innerHTML = Object.keys(P.RESTRICCIONES).map(r => '<label class="chk"><input type="checkbox" value="' + r + '"><span>' + esc(P.RESTRICCIONES[r].nombre) + '<small>Bloquea: ' + esc(P.RESTRICCIONES[r].bloquea.map(t => (P.ETIQUETAS[t] || t).toLowerCase()).join('; ')) + '</small></span></label>').join('');
+  $('obj').innerHTML = $('obj2').innerHTML = ops(F.OBJETIVOS, 'Sin dato'); $('exp').innerHTML = ops(F.EXPERIENCIAS, 'Sin dato');
+  $('dias').innerHTML = ops(lista(F.DIAS), 'Sin dato'); $('min').innerHTML = ops(lista(F.MINUTOS), 'Sin dato');
+
+  const elegidos = { excluir: new Set(), solo: new Set() };   // cada modo recuerda lo suyo; solo viaja el del modo elegido
+  const marcado = n => { const x = document.querySelector('input[name=' + n + ']:checked'); return x ? x.value : null; };
+  const num = id => $(id).value ? +$(id).value : null;
+  function datos() {
+    const modo = marcado('modo');
+    return {
+      alias: $('alias').value, prof: $('prof').value, fecha: $('fecha').value, nivel: +marcado('nivel') || null,
+      niveles: Object.fromEntries([...document.querySelectorAll('[data-p]')].filter(s => s.value).map(s => [s.dataset.p, +s.value])),
+      restr: [...document.querySelectorAll('#restr input:checked')].map(x => x.value), modo, ids: modo === 'todos' ? [] : [...elegidos[modo]], sinAlarma: $('sinAlarma').checked,
+      obj: $('obj').value, obj2: $('obj2').value, exp: $('exp').value, dias: num('dias'), min: num('min'), reeval: $('reeval').value,
+      les: [...document.querySelectorAll('.les')].filter(l => l.querySelector('select').value || l.querySelector('input[type=number]').value || l.querySelector('input[type=checkbox]').checked).map(l => { const a = l.querySelector('input[type=number]').value, o = { zona: l.querySelector('select').value }; if (a) o.anio = +a; o.resuelta = l.querySelector('input[type=checkbox]').checked; return o; })
+    };
+  }
+  const comoEval = d => ({ nivel: d.nivel, niveles: d.niveles, restr: d.restr, excluir: d.modo === 'excluir' ? d.ids : [], solo: d.modo === 'solo' ? d.ids : [] });
+
+  const MODO_N = { todos: 'Entran todos los que permitan el nivel y las restricciones.', excluir: 'Marca los que no quieres que haga, aunque el nivel y las restricciones los permitan.', solo: 'Marca los únicos que puede hacer. El nivel y las restricciones siguen mandando.' };
+  function pintarLista() {
+    const d = datos(), modo = d.modo; $('modoN').textContent = MODO_N[modo]; $('ejs').hidden = modo === 'todos'; if (modo === 'todos') return;
+    const q = norm($('busca').value).split(/\s+/).filter(Boolean), set = elegidos[modo], pf = { nivel: d.nivel || 3, niveles: d.niveles, restricciones: d.restr };
+    const ver = P.EJERCICIOS.filter(e => { const n = norm(e.nombre); return q.every(w => n.includes(w)); }).sort((a, b) => set.has(b.id) - set.has(a.id));
+    $('lista').innerHTML = ver.map(e => '<label class="chk"><input type="checkbox" value="' + e.id + '"' + (set.has(e.id) ? ' checked' : '') + '><span>' + esc(e.nombre) + '<small>' + esc(may(P.PATRONES[e.patron] || e.patron)) + ' · nivel ' + e.nivel + (M.motivoRechazo(P, pf, TODO, e) ? ' · ya queda fuera por el nivel o una restricción' : '') + '</small></span></label>').join('') || '<p class="note">Ningún ejercicio con ese nombre.</p>';
+    contarMarcados();
+  }
+  function contarMarcados() { const n = elegidos[marcado('modo')]; $('marcados').textContent = n ? n.size + (n.size === 1 ? ' ejercicio marcado' : ' ejercicios marcados') + '. Los marcados aparecen primero al buscar.' : ''; }
+  function cuenta() {
+    const d = datos();
+    if (!d.nivel) { $('cuenta').innerHTML = '<p>Elige el nivel general para ver cuántos ejercicios le quedan.</p>'; return; }
+    const c = F.contar(P, M, comoEval(d)), fila = (t, k) => '<tr><td>' + t + '</td>' + [c.todo[k], c.cuerpo[k]].map(n => '<td' + (n ? '' : ' class="cero"') + '>' + n + '</td>').join('') + '</tr>';
+    $('cuenta').innerHTML = '<p><b class="n">' + c.todo.total + '</b> de ' + c.pool + ' ejercicios</p><table><thead><tr><th></th><th>Con todos los implementos</th><th>Solo peso corporal</th></tr></thead><tbody>' + fila('Calentamiento', 'cal') + fila('Principal', 'pri') + fila('Vuelta a la calma', 'calma') + '</tbody></table>' +
+      (F.vacios(c).length ? '<p class="cero">Así no se puede generar: no queda nada de ' + F.vacios(c).join(' ni de ') + '.</p>' : !c.cuerpo.cal || !c.cuerpo.pri || !c.cuerpo.calma ? '<p class="note">Sin implementos no se le puede armar una sesión completa.</p>' : '');
+  }
+
+  let codigo = '', url = '';
+  const caduca = () => { codigo = url = ''; $('salida').hidden = $('errores').hidden = true; $('enlace').value = ''; };   // si algo cambia, el enlace anterior ya no corresponde
+  $('f').addEventListener('input', ev => {
+    const x = ev.target; if (x.id !== 'busca') caduca(); x.removeAttribute('aria-invalid');
+    if (x.closest('#lista')) { const s = elegidos[marcado('modo')]; if (x.checked) s.add(x.value); else s.delete(x.value); contarMarcados(); cuenta(); return; }
+    if (x.id === 'busca' || x.name === 'modo' || x.name === 'nivel' || x.dataset.p || x.closest('#restr')) pintarLista();
+    if (x.id !== 'busca') cuenta();
+  });
+  $('lesMas').addEventListener('click', () => {
+    const n = document.querySelectorAll('.les').length; if (n >= F.MAX_LESIONES) return;
+    const d = document.createElement('div'); d.className = 'les';
+    d.innerHTML = '<select aria-label="Zona de la lesión">' + ops(F.ZONAS, 'Zona') + '</select><input type="number" inputmode="numeric" min="1940" max="' + hoy.slice(0, 4) + '" placeholder="Año" aria-label="Año de la lesión"><button type="button" aria-label="Quitar esta lesión">✕</button><label class="chk"><input type="checkbox"><span>Resuelta</span></label>';
+    d.querySelector('button').addEventListener('click', () => { d.remove(); caduca(); }); $('les').appendChild(d); d.querySelector('select').focus();
+  });
+  $('f').addEventListener('keydown', ev => { if (ev.key === 'Enter' && ev.target.matches('input:not([type=checkbox]):not([type=radio])')) ev.preventDefault(); });   // «Ir» del teclado no genera a medias
+  $('f').addEventListener('submit', ev => {
+    ev.preventDefault(); caduca();
+    const r = F.desdeFicha(datos(), P, M, hoy), er = $('errores');
+    document.querySelectorAll('[aria-invalid]').forEach(x => x.removeAttribute('aria-invalid'));
+    er.hidden = r.ok;
+    if (!r.ok) {
+      er.innerHTML = '<p><b>Falta corregir:</b></p><ul>' + r.errores.map(e => '<li>' + esc(e.t) + '</li>').join('') + '</ul>';
+      r.errores.forEach(e => { const x = e.campo && $(e.campo); if (x) x.setAttribute('aria-invalid', 'true'); });
+      er.focus(); return;
+    }
+    codigo = F.codificar(r.ev); url = new URL('index.html', location.href).href + '#e=' + codigo;
+    $('enlace').value = url; $('salQ').textContent = 'Es la evaluación de ' + r.ev.alias + ', del ' + F.fechaTxt(r.ev.fecha) + '. Si cambias algo arriba, hay que generarlo de nuevo.';
+    $('copMsg').textContent = ''; $('salida').hidden = false; $('salT').focus({ preventScroll: true }); $('salida').scrollIntoView({ block: 'start' });
+  });
+  async function copiar(t, que) {
+    let ok = false; $('enlace').value = t;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch { }
+    if (!ok) { $('enlace').focus(); $('enlace').select(); }
+    $('copMsg').textContent = ok ? que + ' copiado. Pégalo en el mensaje para la persona.' : 'No pude copiarlo solo. Mantén el dedo sobre el texto de abajo y elige «Copiar».';
+  }
+  $('cEnlace').addEventListener('click', () => copiar(url, 'Enlace')); $('cCodigo').addEventListener('click', () => copiar(codigo, 'Código'));
+  pintarLista(); cuenta();
+}
+</script>
+</body>
+</html>

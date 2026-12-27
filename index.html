@@ -14,7 +14,7 @@
 <meta name="claude:search" content="App de entrenamiento para el celular: muestra la sesión del día con calentamiento, circuito y temporizador, fichas de ejercicios con video y un plan semanal. Un entrenador conversacional, IArnold, arma rutinas según el lugar y los implementos, y cambia un ejercicio del circuito del día cuando se le pide. Tema oscuro con letra condensada y verde. Parecida a una app de rutina de gimnasio en casa.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* VOICE: entrenador directo, sin adornos; se usa con las manos ocupadas y el pulso arriba.
    IDEA: la app se comporta como un disco de goma: negro, letra condensada verde, collarín rojo.
@@ -28,13 +28,13 @@ html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;padding-top:var(--safe-t);overscroll-behavior-y:contain}
 html.lock,html.lock body{overflow:hidden}
 h1,h2,h3,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;line-height:1.05;margin:0;letter-spacing:.2px}
-main{max-width:640px;margin:0 auto;padding:16px 16px calc(150px + var(--safe-b))}
+main{max-width:640px;margin:0 auto;padding:16px 16px calc(88px + var(--timerH,62px) + var(--safe-b))}
 .view{display:none}.view.on{display:block}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:8px 0 14px}
 .top h1{font-size:40px}
 .pill{font-size:13px;color:var(--mute);text-align:right;line-height:1.3}
 .pill b{display:block;color:var(--g);font:600 15px Barlow}
-.hero{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line);position:relative;overflow:hidden}
+.hero{background:var(--card);border-radius:18px;padding:18px;border:1px solid var(--line);position:relative;isolation:isolate;overflow:hidden}
 .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:190px;height:190px;border-radius:50%;border:26px solid #23272d}
 .hero .k{font:600 14px Barlow;color:var(--g);position:relative;z-index:1}
 .hero h2{font-size:34px;margin:4px 0 6px;position:relative;z-index:1}
@@ -45,7 +45,7 @@ main{max-width:640px;margin:0 auto;padding:16px 16px calc(150px + var(--safe-b))
 .rot i.now{background:var(--g);border-color:var(--g);color:#0c1a10}
 .done-bar{display:flex;align-items:center;gap:10px;background:#1f2a22;border:1px solid var(--gd);border-radius:14px;padding:8px 8px 8px 14px;margin:0 0 12px;font-size:15px}
 .done-bar span{flex:1;line-height:1.3}
-.done-bar button{min-height:40px;background:transparent;border-color:var(--gd);font-size:15px;flex:none}
+.done-bar button{min-height:44px;background:transparent;border-color:var(--gd);font-size:15px;flex:none}
 .seg{display:flex;gap:8px;margin:0 0 14px}
 .seg button{flex:1}
 button{font:600 16px Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 14px;cursor:pointer}
@@ -55,16 +55,20 @@ button.on,.go{background:var(--g);color:#0c1a10;border-color:var(--g)}
 h3{font-size:22px;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 h3 small{font:500 14px Barlow;color:var(--mute)}
 .list{display:grid;gap:8px}
-.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:64px;width:100%;text-align:left;font-weight:500}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;min-height:64px;width:100%;text-align:left;font-weight:500;position:relative;isolation:isolate}
 .row .th{width:64px;height:44px;border-radius:8px;background:#000 center/cover;flex:none;position:relative}
 .row .th::after{content:"";position:absolute;left:50%;top:50%;transform:translate(-40%,-50%);border-left:12px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent;filter:drop-shadow(0 0 3px #000)}
 .row .nm{flex:1;line-height:1.25}
 .row .nm small{display:block;color:var(--mute);font-weight:400;font-size:14px}
 .row .rp{font:800 22px "Barlow Condensed";color:var(--g);white-space:nowrap;text-align:right}
 .row.plain{min-height:52px}
+.row .num{position:absolute;left:4px;top:4px;z-index:1;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--g);color:#08130b;font:800 16px/24px "Barlow Condensed";text-align:center}.row.fuera .num{background:var(--line);color:var(--ink)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .rounds{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 .rounds button{width:52px;padding:0}
-.rounds button.done{background:var(--gd);border-color:var(--gd);color:#fff}
+.rounds button.done{background:#1a8237;border-color:var(--gd);color:#fff}
+/* V17-D: series de la rutina de IArnold (mismos botones de ronda; 48 px para que cinco quepan sin llegar al micrófono) */
+.series{margin:8px 0 6px;gap:6px}.series button{width:48px}
 .note{font-size:14px;color:var(--mute);margin:8px 2px 0}
 .box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:8px}
 .box p{margin:.3em 0}.box ul{margin:.3em 0;padding-left:1.2em}.box li{margin:.25em 0}
@@ -92,29 +96,29 @@ td.n{white-space:nowrap}
 /* navegación */
 nav{position:fixed;left:0;right:0;bottom:0;background:#0f1114;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:var(--safe-b)}
 nav div{display:flex;max-width:640px;width:100%}
-nav button{flex:1;border:0;border-radius:0;background:none;min-height:64px;color:var(--mute);font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px}
+nav button{flex:1;border:0;border-radius:0;background:none;min-height:64px;color:var(--mute);font-size:clamp(13px,3.7vw,14px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0 4px}
 nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--g);background:none}
 /* hoja de ejercicio */
 .sheet{position:fixed;inset:0;background:#000a;display:none;align-items:flex-end;justify-content:center;z-index:10}
 .sheet.on{display:flex}
-.sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:14px 16px calc(24px + var(--safe-b));border-top:1px solid var(--line)}
+.sheet>div{background:var(--bg);width:100%;max-width:640px;max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:0 16px calc(24px + var(--safe-b));border-top:1px solid var(--line)}
 .hold{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0 0}
 .hold span{font-size:14px;color:var(--mute);flex-basis:100%}
 .hold button{min-width:68px}
-.sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.sh-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:sticky;top:0;z-index:2;background:var(--bg);padding:14px 0 8px;margin-bottom:2px}#close{flex:none;min-width:48px}
 .sh-top h2{font-size:30px}
 .sh-top p{margin:2px 0 0;color:var(--mute);font-size:14px}
 .vid{position:relative;aspect-ratio:16/9;background:#000 center/cover;border-radius:12px;overflow:hidden;border:0;width:100%;padding:0;display:block}
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vid .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:68px;height:48px;border-radius:12px;background:var(--r);display:grid;place-items:center}
 .vid .play::after{content:"";border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent;margin-left:4px}
-.yt{display:inline-block;margin:8px 0 2px;color:var(--g);font-size:14px}
+.yt{display:inline-flex;align-items:center;min-height:44px;margin:0;color:var(--g);font-size:14px}
 .sec{font:800 18px "Barlow Condensed";color:var(--g);margin:16px 0 4px}
 .sheet ol,.sheet ul{margin:0;padding-left:1.25em}.sheet li{margin:.35em 0}
 .tip{background:#1f2a22;border-left:3px solid var(--g);padding:10px 12px;border-radius:8px;margin-top:14px;font-size:15px}
 .lib .row{min-height:60px}
-.libg>summary{list-style:none;cursor:pointer}.libg>summary::-webkit-details-marker{display:none}
+.libg>summary{display:flow-root;min-height:44px;list-style:none;cursor:pointer}.libg>summary::-webkit-details-marker{display:none}
 .libg>summary h3 small::after{content:" ▾"}.libg:not([open])>summary h3 small::after{content:" ▸"}
 .libg>summary h3{margin-bottom:8px}.libg:not([open])>summary h3{margin-bottom:0}
 .row .nm small .bloq{color:var(--mute);font-style:italic}
@@ -125,28 +129,80 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 #v-ia .box.yo,#iaPanel .box.yo{margin-left:15%;background:transparent}
 #v-ia .box b.who,#iaPanel .box b.who{display:block;color:var(--g);font:800 18px "Barlow Condensed"}
 #v-ia .box .seg,#iaPanel .box .seg{margin:10px 0 0}
-#iaF{position:sticky;bottom:calc(72px + var(--safe-b));display:flex;gap:8px;margin-top:12px;padding:8px 0;background:var(--bg)}
-#iaTxt{flex:1;font:16px Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
-#iaTxt:focus-visible{outline:2px solid var(--g);outline-offset:2px}
-#iaF .ic{flex:none;width:44px;padding:0;display:grid;place-items:center}
-#iaF svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#iaF .go{flex:none}
+#iaF{position:sticky;bottom:calc(72px + var(--safe-b));margin-top:12px;padding:8px 0;background:var(--bg)}
+.vz-caja textarea{display:block;width:100%;font:16px/22px Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;height:44px;min-height:44px;max-height:116px;padding:10px 48px 10px 12px;resize:none;overflow-y:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.con-timer #v-ia #iaF{bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 4px)}
+.vz-caja textarea:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+/* V17-V: caja de voz, la misma en la pestaña IArnold y en la capa de Hoy: texto arriba y una fila con UN botón principal (micrófono o Enviar);
+   mientras escucha, la fila es la píldora: ✕, barras y tiempo, ■ */
+.vz-caja{position:relative}
+.vz-caja .vz-x{position:absolute;right:0;top:0;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:var(--mute);display:grid;place-items:center}
+.vz-caja svg,.vz-fila svg,.vz-pil svg,.cx-top svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.vz-caja .vz-x svg{width:18px;height:18px}
+.vz-fila,.vz-pil{display:flex;align-items:center;gap:8px;height:60px;margin-top:8px}
+.vz-fila .ic{flex:none;width:48px;height:48px;padding:0;display:grid;place-items:center}
+.vz-fila .vz-mic,.vz-fila .vz-env{margin-left:auto;height:60px;border-radius:30px}
+.vz-fila .vz-mic{width:60px;padding:0;display:grid;place-items:center}.vz-fila .vz-mic svg{width:28px;height:28px;stroke-width:2}
+.vz-fila .vz-env{min-width:148px;padding:0 20px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:18px}.vz-fila .vz-env svg{stroke-width:2.4}
+.vz-pil{background:#000;border:1px solid var(--line);border-radius:30px;padding:0 5px;justify-content:space-between}
+.vz-pil button{flex:none;width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+.vz-pil .vz-no{background:#3a4048;border-color:#3a4048}
+.vz-pil .vz-fin{background:var(--r);border-color:var(--r)}.vz-fin i{width:16px;height:16px;border-radius:3px;background:#fff}
+.vz-med{flex:1;display:flex;justify-content:center;align-items:center;gap:12px;font:600 16px Barlow}
+.vz-t{font:700 16px Barlow;font-variant-numeric:tabular-nums}
+.vz-pil:not(.viva) .ondas,.vz-pil:not(.viva) .vz-t{display:none}.vz-pil:not(.viva) .vz-fin{visibility:hidden}
+.vz-sub{margin:0}.vz-sub .enl{margin-left:2px}
+#iaF [hidden],#iaCapa [hidden],#iaCambio[hidden],#iaCambio [hidden]{display:none!important}
+#iaMicMsg,#iaCapaMicMsg{margin:0 0 6px}#iaMicMsg:empty,#iaCapaMicMsg:empty{display:none}
+.box.yo .env{display:block;margin-top:4px;text-align:right;color:var(--g);font:600 13px Barlow}.box.yo .env.mal{color:var(--r)}
+#iaRevisa{margin:8px 0;color:var(--mute);font-style:italic}
+/* V17-V: ventana «Qué cambió» */
+#iaCambio{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b))}
+.cx{width:100%;max-width:520px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--bg);border:1px solid var(--g);border-radius:20px;padding:0 16px 16px;outline:0;overflow-wrap:anywhere}
+.cx-top{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0 6px}
+.cx-top h2{font-size:30px}#iaCambioX{flex:none;width:48px;height:48px;margin-right:-6px;padding:0;display:grid;place-items:center}
+.cx-dicho{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0 0 10px;color:var(--mute);font-size:15px}
+.cx.pausa{border-color:var(--r)}
+#iaCambioL{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}#iaCambioL:empty,#iaCambioNada:empty{display:none}
+#iaCambioL li{background:#1f2a22;border-left:4px solid var(--g);border-radius:8px;padding:10px 12px;font-weight:600;line-height:1.35}
+#iaCambioL li.pausa,#iaCambioL li.fuera{background:#2c1d1f;border-color:var(--r)}
+#iaCambioNada{margin:0 0 12px;font-weight:600}#iaCambioL:not(:empty)+#iaCambioNada{font-weight:400;font-size:15px;color:var(--mute)}
+#iaCambioResp{margin:0 0 12px}#iaCambioResp b.who{display:block;color:var(--g);font:800 18px "Barlow Condensed"}
+#iaCambioRespT>div+div{margin-top:10px}#iaCambioResp .seg{margin:10px 0 0}#iaCambioResp .seg button{min-height:52px}
+#iaCambioResp ul{margin:8px 0 0;padding-left:1.2em}
+/* V18: la lista concreta de una propuesta y los botones de una pregunta (ventana, chat y aviso de Hoy) */
+.box ul.pl,#iaCambioResp ul.pl{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.box ul.pl li{margin:0;background:#1f2a22;border-left:4px solid var(--g);border-radius:8px;padding:9px 12px;font-weight:600;line-height:1.35}.box ul.pl li.no{background:transparent;border-color:var(--mute);font-weight:400}
+.box .seg.ops{flex-wrap:wrap}.box .seg.ops button{flex:1 1 44%;min-height:48px;padding:8px 10px;line-height:1.25}
+.box .seg.prop{flex-wrap:wrap}.box .seg.prop button{flex:1 1 44%;min-height:52px}
+#iaCambio .seg.prop{position:sticky;bottom:-16px;background:var(--card);padding:8px 0 14px;margin-bottom:-10px}
+.cx-esp{display:none;margin:0 0 12px;color:var(--mute);font-style:italic}#iaCambio.espera .cx-esp{display:block}#iaCambio.espera #iaCambioResp button,#iaCambio.espera .cx-bot button{opacity:.4}
+.cx-bot{display:flex;flex-wrap:wrap;gap:8px}.cx-bot button{flex:1 1 40%;min-height:52px}
+#iaMal{margin-top:6px;color:var(--mute)}#iaMal.on{color:var(--r)}
+.row.resalta{border-color:var(--g);box-shadow:0 0 0 3px var(--g)}
+@media(prefers-reduced-motion:no-preference){.cx{animation:cx .18s ease-out}@keyframes cx{from{transform:translateY(16px);opacity:.3}}.row.resalta{animation:resalta 1s ease-in-out 2}@keyframes resalta{50%{background:#1f3a27}}}
 #iaVozW{display:flex;align-items:center;gap:8px}
 #iaVozW svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#iaF{flex-wrap:wrap}
-#iaMicMsg,#iaRec{flex-basis:100%;order:-1;margin:0}
-#iaMicMsg:empty{display:none}
-#iaRec{display:flex;align-items:center;gap:10px;color:var(--r);font:700 16px Barlow}
-#iaRec i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--r)}
-#iaRecT{color:var(--ink);font-variant-numeric:tabular-nums}
-#iaRecX{margin-left:auto}
-#iaF #iaMic.rec{background:var(--r);border-color:var(--r);color:#fff}
-@media(prefers-reduced-motion:no-preference){#iaF #iaMic.rec,#iaRec i{animation:iaPulso 1.2s ease-in-out infinite}@keyframes iaPulso{50%{box-shadow:0 0 0 8px rgba(229,72,77,.3)}}}
-#iaRot{width:100%;margin-top:8px}
+#iaRot{width:100%;margin-top:28px}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* V17-D: buscador de Ejercicios */
+#libBusca{position:sticky;top:0;z-index:2;background:var(--bg);padding:calc(8px + var(--safe-t)) 0 8px}
+#libQ{display:block;width:100%;min-height:48px;font:16px Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+#libQ:focus-visible{outline:2px solid var(--g);outline-offset:2px}
+#libN:empty{display:none}.lib [hidden]{display:none!important}
 #v-ia [hidden]{display:none!important}
+/* V17-B: perfiles */
+.usa{flex:none;color:var(--g);font:600 14px Barlow}
+.enl{min-height:44px;padding:0 4px;border:0;background:none;color:var(--g);font:600 14px Barlow;text-decoration:underline;text-underline-offset:3px}
+#pfCaja textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;font:16px/1.4 Barlow;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-wrap:anywhere}
+#pfCaja[hidden],nav [hidden]{display:none!important}
+#pfMsg:empty{display:none}#pfBorrar.ojo{color:var(--r);border-color:var(--r)}
+.aviso-ev{border-color:var(--r)}
+.hero .cta{position:relative;z-index:1}
 /* V05: IArnold en Hoy (botón flotante y panel; un solo chat: app.js mueve aquí #iaAviso, #iaLog, #iaF y #iaVozW) */
 #v-hoy{padding-bottom:84px}
 .row .nm small .cam{color:var(--g)}
+/* V17-A: lo que hoy dolió 6 o más */
+.row.fuera{border-style:dashed;background:transparent}.row.fuera .th{opacity:.35}.row.fuera .th::after{display:none}.row.fuera .nm{color:var(--mute)}.row.fuera .rp{color:var(--mute)}.row .nm small .fu{font-style:italic}
 #iaFab{position:fixed;right:max(16px,calc((100vw - 640px)/2 + 16px));bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 12px);z-index:5;width:60px;height:60px;min-height:0;padding:0;border-radius:50%;background:var(--g);border-color:var(--g);color:#0c1a10;display:grid;place-items:center;box-shadow:0 6px 18px #000a}
 #iaFab svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #iaPanel{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;padding-top:var(--safe-t)}
@@ -159,43 +215,55 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 #iaPanel #iaF{position:static;margin:0;padding:8px 16px calc(8px + var(--safe-b));border-top:1px solid var(--line)}
 #iaPanel #iaVozW{margin-top:10px}
 /* V07: micrófono flotante en Hoy: globo, capa con degradado sobre Hoy, caja de 3 líneas, barras sobre el ícono */
-#iaFab.rec{background:var(--r);border-color:var(--r);color:#fff}
-#iaFab.capa{z-index:16}
 #iaFab{transition:opacity .15s}
-#iaFab.mov:not(.capa):not(.rec){opacity:.3}
-#iaGlobo{position:fixed;right:calc(max(16px,calc((100vw - 640px)/2 + 16px)) + 68px);bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 12px);z-index:5;max-width:calc(100vw - 100px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--ink);color:#0c1a10;font:600 13px/16px Barlow;padding:5px 9px;border-radius:10px;box-shadow:0 4px 12px #000a;pointer-events:none}
+#iaFab.mov,#iaFab:disabled{opacity:.3}
+/* V17-V2: pregunta sin responder, arriba en Hoy; la de seguridad queda a la vista al bajar */
+#iaPreg{border-color:var(--ink);margin:0 0 14px}#iaPreg.seg-si{position:sticky;top:calc(8px + var(--safe-t));z-index:4;border:2px solid var(--r);box-shadow:0 8px 20px #000c}
+#iaPreg b.who{display:block;color:var(--g);font:800 18px "Barlow Condensed"}#iaPreg .seg{margin:10px 0 0}#iaPreg .seg button{min-height:48px}#iaPreg.seg-si{max-height:calc(100dvh - 190px - var(--safe-b));overflow:auto}
+/* V17-V3: respuestas a tocar */
+.seg.num10{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.box .seg.num10 button,#iaCambioResp .seg.num10 button{min-width:0;min-height:46px;padding:0;font-weight:700}.seg.sal{flex-wrap:wrap}.seg.sal button{flex:1 1 40%;padding-left:8px;padding-right:8px}
+@media(max-width:350px){.box .seg.ops button{padding:8px 4px;font-size:15px}.seg.num10{grid-template-columns:repeat(4,1fr)}}@media(max-width:390px){#iaCambioResp .seg.num10{grid-template-columns:repeat(4,1fr)}}
+#iaPreg #iaPregNo{margin:8px 0 0;color:var(--ink);font-weight:600}
+nav button.preg{position:relative}nav button.preg::after{content:"?";position:absolute;top:4px;left:calc(50% + 8px);width:18px;height:18px;border-radius:9px;background:var(--r);color:#fff;font:700 13px/18px Barlow}
+.vz-env.espera{opacity:.4}
+#iaGlobo{position:fixed;right:calc(max(16px,calc((100vw - 640px)/2 + 16px)) + 68px);bottom:calc(64px + var(--safe-b) + var(--timerH,72px) + 12px);z-index:5;max-width:calc(100vw - 100px);white-space:nowrap;background:var(--ink);color:#0c1a10;font:600 13px/16px Barlow;padding:5px 9px;border-radius:10px;box-shadow:0 4px 12px #000a;pointer-events:none}
 #iaGlobo::after{content:"";position:absolute;right:-5px;top:50%;margin-top:-5px;border:5px solid transparent;border-left-color:var(--ink);border-right:0}
 #iaCapa{position:fixed;inset:0;z-index:15;display:flex;flex-direction:column}
-#iaCapa[hidden],#iaGlobo[hidden],#iaCapa [hidden]{display:none!important}
+#iaCapa[hidden],#iaGlobo[hidden]{display:none!important}
 #iaCapaArriba{flex:1;background:linear-gradient(to top,rgba(0,0,0,.95) 0,rgba(0,0,0,.6) 40px,rgba(0,0,0,0) 110px)}
 .iaCapaIn{width:100%;background:rgba(0,0,0,.95);padding:0 max(16px,calc((100vw - 640px)/2 + 16px)) calc(64px + var(--safe-b) + var(--timerH,72px) + 12px)}
-#iaCapaResp{margin:0 0 10px}
-#iaCapaResp p{margin:0 0 10px}
-#iaCapaResp b.who{display:block;color:var(--g);font:800 18px "Barlow Condensed"}
-#iaCapaResp .seg{margin:0}
-#iaCapaResp button{min-height:48px}
-#iaCapaEst{margin:0 0 6px;color:var(--ink);font:600 15px Barlow;text-shadow:0 1px 3px #000,0 0 8px #000}
-#iaCapaEst:empty{display:none}
-#iaCapaCaja{padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px}
-#iaCapaTxt{height:72px;overflow-y:auto;overscroll-behavior:contain;font:16px/24px Barlow;padding:0;color:var(--ink);overflow-wrap:anywhere}
-#iaCapaTxt:empty::before{content:attr(data-vacio);color:var(--mute)}
-#iaOndas{height:40px;display:flex;justify-content:flex-end;align-items:center}
-#iaOndas span{width:60px;height:34px;display:flex;justify-content:center;align-items:center;gap:4px}
-#iaOndas i{width:4px;height:6px;border-radius:2px;background:var(--g)}
-#iaOndas i:nth-child(even){background:var(--r)}
-#iaCapa:not(.rec) #iaOndas span{visibility:hidden}
-.iaCapaFila{height:60px;display:flex;align-items:center;justify-content:space-between}
-#iaCapaCerrar{min-height:48px;min-width:48px;background:var(--bg)}
-#iaMal{min-height:48px;margin:0 auto 0 8px;background:var(--bg);color:var(--mute);font-size:15px}
-#iaMal.on{color:var(--r);border-color:var(--r)}
+/* V17-F3: pregunta de alarma: dos botones grandes y del mismo peso, para no empujar ninguna respuesta */
+#v-ia .seg.duda button,#iaPanel .seg.duda button,#iaCambioResp .seg.duda button{min-height:60px;font-size:18px;border-color:var(--ink)}
+#iaCapaMicMsg{color:var(--ink);font:600 15px Barlow;text-shadow:0 1px 3px #000,0 0 8px #000}
+.vz-caja #iaCapaTxt{height:92px;font:16px/24px Barlow;padding-top:0;padding-bottom:0;border:0;border-top:10px solid var(--card);border-bottom:10px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+#iaCapaCerrar{min-height:48px;background:var(--bg)}
+#iaCapaEnv{margin:0 0 10px;padding:10px 12px;background:var(--card);border:1px solid var(--gd);border-radius:12px}#iaCapaEnv b{color:var(--g)}#iaCapaEnv p{margin:2px 0}#iaCapaEnv span{color:var(--mute);font-style:italic}
+#iaCapa.teclado .iaCapaIn{padding-bottom:8px}
 #iaDic .note{margin-top:0}#iaDic .seg{margin:10px 0 0}#iaDicMsg:empty{display:none}#iaDicVaciar.ojo{color:var(--r);border-color:var(--r)}
 #iaDicTxt{display:block;width:100%;box-sizing:border-box;margin-top:10px;font:13px/1.45 ui-monospace,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px}
-@media(prefers-reduced-motion:no-preference){#iaCapa.habla #iaOndas i{animation:iaOnda .9s ease-in-out infinite}#iaCapa.habla #iaOndas i:nth-child(2){animation-delay:-.3s}#iaCapa.habla #iaOndas i:nth-child(3){animation-delay:-.6s}#iaCapa.habla #iaOndas i:nth-child(4){animation-delay:-.15s}#iaCapa.habla #iaOndas i:nth-child(5){animation-delay:-.45s}#iaCapa.habla #iaOndas i:nth-child(6){animation-delay:-.75s}#iaCapa.habla #iaOndas i:nth-child(7){animation-delay:-.2s}@keyframes iaOnda{0%,100%{height:6px}50%{height:30px}}}
-@media(prefers-reduced-motion:reduce){#iaCapa.habla #iaOndas i{height:18px}#iaCapa.habla #iaOndas i:nth-child(odd){height:28px}}
-@media(max-width:380px){.top h1{font-size:34px}.hero h2{font-size:30px}.row .th{width:52px;height:38px}}
+/* V17-C: barras de voz, las mismas en la capa de Hoy y en la franja de la pestaña: bajas mientras escucha, altas (.habla) cuando llega voz */
+.ondas{display:flex;justify-content:center;align-items:center;gap:4px;height:34px}
+.ondas i{flex:none;width:4px;height:30px;border-radius:2px;background:var(--g);transform:scaleY(.2)}
+.ondas i:nth-child(even){background:var(--r)}
+.ondas i:nth-child(1){animation-delay:-.1s!important}.ondas i:nth-child(2){animation-delay:-.4s!important}.ondas i:nth-child(3){animation-delay:-.7s!important}.ondas i:nth-child(4){animation-delay:-.25s!important}.ondas i:nth-child(5){animation-delay:-.55s!important}.ondas i:nth-child(6){animation-delay:-.85s!important}.ondas i:nth-child(7){animation-delay:-.3s!important}
+@media(prefers-reduced-motion:no-preference){.ondas i{animation:iaOndaB 1.8s ease-in-out infinite}.habla .ondas i{animation:iaOnda .9s ease-in-out infinite}@keyframes iaOndaB{0%,100%{transform:scaleY(.17)}50%{transform:scaleY(.38)}}@keyframes iaOnda{0%,100%{transform:scaleY(.25)}50%{transform:scaleY(1)}}}
+@media(prefers-reduced-motion:reduce){.habla .ondas i{transform:scaleY(.6)}.habla .ondas i:nth-child(odd){transform:scaleY(.95)}}
+@media(max-width:380px){.top h1{font-size:34px}.hero h2{font-size:30px}.row .th{width:52px;height:38px}.timer>div{gap:6px}.tval{font-size:28px;min-width:64px}#tgo{min-width:64px;padding:0 8px}}
+@media(max-width:340px){.row{gap:8px;padding:10px 8px}.row .th{width:44px;height:34px}.row .rp{font-size:19px}}
 </style>
 </head>
 <body>
+<!-- V17-V: ventana «Qué cambió». La llena app.js con M.queCambio (motor.js) y con los mismos botones del chat. -->
+<div id="iaCambio" hidden><div class="cx" role="dialog" aria-modal="true" aria-labelledby="iaCambioT" tabindex="-1">
+  <div class="cx-top"><h2 id="iaCambioT">Qué cambió</h2><button type="button" class="ghost" id="iaCambioX" aria-label="Cerrar y ver Hoy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <p class="cx-dicho">Dijiste: «<span id="iaCambioDicho"></span>»</p>
+  <ul id="iaCambioL"></ul>
+  <p id="iaCambioNada"></p>
+  <div class="box" id="iaCambioResp"><b class="who">IArnold</b><div id="iaCambioRespT"></div></div>
+  <p class="cx-esp" role="status">IArnold está revisando…</p>
+  <div class="cx-bot"><button type="button" class="go" id="iaCambioVer">Ver en Hoy</button><button type="button" id="iaCorregir">Corregir</button><button type="button" id="iaOtraVez">Otra vez</button><button type="button" class="ghost" id="iaDeshacer">Deshacer</button></div>
+  <button type="button" class="enl" id="iaMal" aria-pressed="false">Lo escribió mal</button>
+</div></div>
 <main>
   <section class="view on" id="v-hoy"></section>
   <section class="view" id="v-ses">
@@ -204,7 +272,8 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
     <div id="sesBody"></div>
   </section>
   <section class="view lib" id="v-ej">
-    <div class="top"><h1>Ejercicios</h1><div class="pill">Toca uno para ver<br>video y técnica</div></div>
+    <div class="top"><h1>Ejercicios</h1><div class="pill" id="ejSub">Toca uno para ver<br>video y técnica</div></div>
+    <div id="libBusca"><input type="search" id="libQ" autocomplete="off" enterkeyhint="search" placeholder="Busca: remo, glúteos, banda…" aria-label="Buscar ejercicios"><p class="note" id="libN" role="status"></p></div>
     <div id="libBody"></div>
   </section>
   <section class="view" id="v-plan">
@@ -213,19 +282,19 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
   </section>
   <section class="view" id="v-ia">
     <div class="top"><h1>IArnold</h1><div class="pill"><b>Pool provisorio</b>personaje original</div></div>
-    <p class="note" id="iaPerfil">Perfil de ejemplo (ficticio)</p>
-    <div class="box"><p><b>Pauta de tu kinesiólogo (ficticia):</b> rotación A-B-C con kettlebell, barra Z y peso corporal. Es lo que ves en Hoy mientras no me pidas otra cosa.</p></div>
+    <p class="note"><span id="iaPerfil">Perfil de ejemplo (ficticio)</span> <button type="button" class="enl" id="iaPerfilB">Cambiar de perfil</button></p>
+    <div class="box" id="iaPauta"><p><b>Pauta de tu kinesiólogo (ficticia):</b> rotación A-B-C con kettlebell, barra Z y peso corporal. Es lo que ves en Hoy mientras no me pidas otra cosa.</p></div>
     <p class="note" id="iaImpl"></p>
     <p class="note" id="iaAviso" role="status"></p>
-    <div id="iaLog" aria-live="polite"></div>
+    <div id="iaLog"></div>
+    <p class="sr" id="iaVivo" role="status"></p>
     <form id="iaF">
-      <input type="text" id="iaTxt" autocomplete="off" placeholder="Escribe…" aria-label="Mensaje para IArnold">
-      <button type="button" class="ic" id="iaFotoB" aria-label="Subir foto de implementos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
-      <input type="file" id="iaFoto" accept="image/*" multiple hidden>
-      <button type="button" class="ic" id="iaMic" aria-label="Dictar" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button>
-      <button type="submit" class="go" id="iaEnviar">Enviar</button>
       <p class="note" id="iaMicMsg" role="status"></p>
-      <div id="iaRec" hidden><i aria-hidden="true"></i><span>Grabando…</span><span id="iaRecT" role="timer">0:00</span><button type="button" id="iaRecX">Cancelar</button><button type="button" class="go" id="iaRecOk">Listo</button></div>
+      <div class="vz-caja"><textarea id="iaTxt" rows="1" autocomplete="off" enterkeyhint="send" placeholder="Escribe o dicta…" aria-label="Mensaje para IArnold"></textarea><button type="button" class="vz-x" id="iaBorrar" aria-label="Borrar el texto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button type="button" class="enl vz-sub" id="iaOi" hidden>Ver lo que oí</button>
+      <p class="note vz-sub" id="iaRecup" role="status" hidden><span id="iaRecupT"></span><button type="button" class="enl" id="iaRecupB">Recuperar</button></p>
+      <div class="vz-fila" id="iaFila"><button type="button" class="ic" id="iaFotoB" aria-label="Subir foto de implementos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input type="file" id="iaFoto" accept="image/*" multiple hidden><button type="button" class="ic" id="iaMas" aria-label="Seguir dictando" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="button" class="go vz-mic" id="iaMic" aria-label="Dictar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="submit" class="go vz-env" id="iaEnviar" hidden>Enviar<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
+      <div class="vz-pil" id="iaRec" hidden><button type="button" class="vz-no" id="iaRecX" aria-label="Cancelar el dictado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="vz-med"><span id="iaRecE"></span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="vz-t" id="iaRecT" role="timer">0:00</span></span><button type="button" class="vz-fin" id="iaRecOk" aria-label="Terminar el dictado"><i aria-hidden="true"></i></button></div>
     </form>
     <label class="note" id="iaVozW" hidden><input type="checkbox" id="iaVoz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg> IArnold lee sus respuestas en voz alta</label>
     <p class="note" id="iaReg"></p>
@@ -249,14 +318,16 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
   <button data-v="ia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 16h-8l-4.5 3.5V16H5a1.5 1.5 0 0 1-1.5-1.5v-8A1.5 1.5 0 0 1 5 5z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01"/></svg>IArnold</button>
 </div></nav>
 
-<div id="iaCapa" role="dialog" aria-label="IArnold te escucha" hidden>
+<div id="iaCapa" role="dialog" aria-modal="true" aria-label="IArnold te escucha" tabindex="-1" hidden>
   <div id="iaCapaArriba"></div>
   <div class="iaCapaIn">
-    <div class="box" id="iaCapaResp" hidden><b class="who">IArnold</b><p id="iaCapaRespT" role="status"></p><div class="seg"><button type="button" class="ghost" id="iaDeshacer">Deshacer</button><button type="button" id="iaOtraVez">Otra vez</button></div></div>
-    <p id="iaCapaEst" role="status"></p>
-    <div id="iaCapaCaja"><div id="iaCapaTxt" aria-live="polite" data-vacio="Habla: aquí aparece lo que dices."></div></div>
-    <div id="iaOndas" aria-hidden="true"><span><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
-    <div class="iaCapaFila"><button type="button" class="ghost" id="iaCapaCerrar">Cerrar</button><button type="button" class="ghost" id="iaMal" aria-pressed="false" hidden>Lo escribió mal</button></div>
+    <div id="iaCapaEnv" role="status" hidden><b>Enviado ✓</b><p id="iaCapaEnvT"></p><span>IArnold está revisando…</span></div>
+      <p class="note" id="iaCapaMicMsg" role="status"></p>
+      <div class="vz-caja"><textarea id="iaCapaTxt" rows="3" autocomplete="off" enterkeyhint="send" placeholder="" aria-label="Mensaje para IArnold"></textarea><button type="button" class="vz-x" id="iaCapaBorrar" aria-label="Borrar el texto" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <button type="button" class="enl vz-sub" id="iaCapaOi" hidden>Ver lo que oí</button>
+      <p class="note vz-sub" id="iaCapaRecup" role="status" hidden><span id="iaCapaRecupT"></span><button type="button" class="enl" id="iaCapaRecupB">Recuperar</button></p>
+      <div class="vz-fila" id="iaCapaFila"><button type="button" class="ghost" id="iaCapaCerrar">Cerrar</button><button type="button" class="ic" id="iaCapaMas" aria-label="Seguir dictando" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="button" class="go vz-mic" id="iaCapaMic" aria-label="Dictar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></button><button type="button" class="go vz-env" id="iaCapaEnviar" hidden>Enviar<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></div>
+      <div class="vz-pil" id="iaCapaRec" hidden><button type="button" class="vz-no" id="iaCapaRecX" aria-label="Cancelar el dictado"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button><span class="vz-med"><span id="iaCapaRecE"></span><span class="ondas" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="vz-t" id="iaCapaRecT" role="timer">0:00</span></span><button type="button" class="vz-fin" id="iaCapaRecOk" aria-label="Terminar el dictado"><i aria-hidden="true"></i></button></div>
   </div>
 </div>
 <div id="iaGlobo" aria-hidden="true" hidden>Pídeme intercambiar un ejercicio</div>
@@ -268,7 +339,31 @@ button{transition:transform .08s ease-out}button:active{transform:scale(.97)}nav
 
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div id="sheetBody"></div></div>
 
-<script src="fichas.js"></script>
+<script>
+/* Aviso fijo arriba, una vez por texto. Va antes que todo lo demás para poder avisar si algo no carga. */
+(function(){
+  var vistos={},caja=null;
+  window.avisoApp=function(texto,opciones){
+    texto=String(texto||'');if(!texto||vistos[texto])return;vistos[texto]=true;
+    if(!caja){caja=document.createElement('div');caja.id='avisoApp';caja.style.cssText='position:fixed;left:0;right:0;top:0;z-index:40;padding:calc(8px + env(safe-area-inset-top)) 12px 0;pointer-events:none';document.body.appendChild(caja)}
+    var d=document.createElement('div'),p=document.createElement('p'),x=document.createElement('button');
+    d.setAttribute('role','alert');d.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:616px;margin:0 auto 8px;padding:8px 8px 8px 14px;background:#1e2126;color:#f1f3f5;border:2px solid #e5484d;border-radius:12px;box-shadow:0 8px 20px #000c';
+    p.textContent=texto;p.style.cssText='flex:1 1 200px;margin:0;font-size:15px;line-height:1.35';d.appendChild(p);
+    if(opciones&&opciones.recargar===true){var r=document.createElement('button');r.type='button';r.textContent='Recargar';r.style.pointerEvents='auto';r.onclick=function(){location.reload()};d.appendChild(r)}
+    x.type='button';x.textContent='✕';x.setAttribute('aria-label','Cerrar el aviso');x.style.cssText='pointer-events:auto;min-width:44px';x.onclick=function(){d.remove()};d.appendChild(x);
+    caja.appendChild(d);
+  };
+  // Solo errores de la página o de un script nuestro: una fuente o una miniatura sin conexión no avisan.
+  window.addEventListener('error',function(e){
+    var s=e.target&&e.target.tagName==='SCRIPT';
+    if(!s&&(e.target!==window||/ResizeObserver loop|^Script error/.test(e.message||'')))return;
+    window.avisoApp('Algo no cargó bien. Revisa tu conexión y recarga la página.',{recargar:true});
+  },true);
+})();
+</script>
+<script src="perfiles.js?v=24"></script>
+<script src="fichas.js?v=24"></script>
+<script src="pool.js?v=24"></script>
 <script>
 {
 /* ---------- EJERCICIOS ---------- */
@@ -345,12 +440,34 @@ const SES = {
 const ROT = ['A','B','C','A','B','C','R'];
 
 /* ---------- ESTADO ---------- */
-const KEY='rutina-v1';
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+// V17-B: perfil en uso, fijo hasta recargar (cambiar de perfil = guardar cuál y recargar). El de ejemplo usa las claves de siempre.
+const PF=window.IARNOLD_PERFILES;
+const almacen=(()=>{try{return window.localStorage}catch(e){return {getItem:()=>null,setItem(){throw e},removeItem(){}}}})();
+const pfA=PF.activo(almacen),VIS=PF.vistas(pfA),claveDe=b=>PF.clave(b,pfA.id);
+let pfMotor=null;const perfilM=()=>pfMotor||(pfMotor=PF.perfilMotor(window.IARNOLD_POOL,pfA));
+// La evaluación llega en el # del enlace: se saca de la dirección apenas carga; app.js la revisa y pregunta antes de guardar.
+function tomarCodigo(){const h=location.hash;if(!h.startsWith('#e='))return null;history.replaceState(history.state,'',location.pathname+location.search);return h.slice(3)}
+let codigoPend=tomarCodigo();
+const otrosPerfiles=PF.leer(almacen).lista.length>0;
+const KEY=claveDe('rutina-v1');
+// El día de entrenamiento cambia a las 4 de la mañana: a medianoche no se pierden la pausa, lo sacado por dolor ni las marcas.
+const today=()=>{const d=new Date(Date.now()-4*36e5);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
 
 const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||null}catch(e){return null}};
-let st=load()||{start:'',idx:0,log:[],rounds:{}};if(!st.start)st.start=today();
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+// V17-F: lo guardado puede estar dañado: se conserva lo que tiene la forma esperada y lo demás parte de cero.
+const esObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function sano(d){
+  const s=esObj(d)?d:{};if(typeof s.start!=='string'||!/^\d{4}-\d\d-\d\d$/.test(s.start))s.start='';
+  if(!(Number.isInteger(s.idx)&&s.idx>=0&&s.idx<ROT.length))s.idx=0;
+  s.log=(Array.isArray(s.log)?s.log:[]).filter(l=>esObj(l)&&typeof l.d==='string'&&(l.s==='IA'||Object.prototype.hasOwnProperty.call(SES,l.s)));
+  if(!esObj(s.rounds))s.rounds={};
+  ['ia','iaHecha'].forEach(k=>{const v=s[k];if(v&&!(esObj(v)&&Array.isArray(v.bloques)&&v.bloques.every(b=>esObj(b)&&Array.isArray(b.items)&&b.items.every(Array.isArray))))s[k]=null});
+  return s;
+}
+let st=sano(load());if(!st.start)st.start=today();
+const timerPrevio=st.timer;   // V17-D: el primer render lo borra; se retoma al final
+let sinGuardar=false;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st));sinGuardar=false}catch(e){sinGuardar=true;if(window.avisoApp)window.avisoApp('Este navegador no está guardando tu avance (modo privado o sin espacio). Si cierras la página, se pierde.')}};
 save();
 const week=()=>Math.max(1,Math.floor((Date.now()-new Date(st.start+'T00:00').getTime())/864e5/7)+1);
 const phase=()=>{const w=week();return w<=2?{r:3,rest:90,emom:12,lbl:'Semanas 1–2',goal:'Aprender la técnica'}:w<=4?{r:4,rest:60,emom:16,lbl:'Semanas 3–4',goal:'Más volumen'}:{r:4,rest:45,emom:16,lbl:'Semana 5+',goal:'Sube repeticiones o baja más lento'}};
@@ -362,7 +479,16 @@ const row=(id,reps)=>{const e=EX[id];return `<button class="row" data-ex="${id}"
 
 // V05: fila cambiada hoy por IArnold: igual a row() más una marca discreta. row() no cambia (lo usan Sesiones y Ejercicios).
 const rowCam=(id,reps)=>row(id,reps).replace('</small>',` · <span class="cam">Cambiado hoy</span></small>`);
-const conCam=(items,cam)=>items.map((it,i)=>cam&&cam[i+1]&&EX[cam[i+1].a]?rowCam(cam[i+1].a,cam[i+1].r):row(...it)).join('');
+// V17-A: lo que hoy dolió 6 o más queda en su lugar, marcado y sin poder tocarse; no se quita del arreglo para que «el segundo» no se corra.
+// st.fuera={d:fecha,ids}; vale todo el día, también si cambia la sesión. st.alarma={d,cual}: rutina en pausa por señal de alarma.
+const fueraHoy=()=>st.fuera&&st.fuera.d===today()&&Array.isArray(st.fuera.ids)?st.fuera.ids:[];
+const alarmaHoy=()=>st.alarma&&st.alarma.d===today()?st.alarma:null;
+const marcaFuera=h=>{const f=fueraHoy();return f.length?h.replace(/<button class="row" data-ex="([^"]+)">([\s\S]*?)<\/button>/g,(m,id,x)=>f.includes(id)?`<div class="row fuera">${x.replace(/<\/small>/,' · <span class="fu">Fuera de hoy por dolor</span></small>').replace(/<span class="rp">[\s\S]*?<\/span>/,'<span class="rp">—</span>')}</div>`:m):h};
+function sacar(ids){st.fuera={d:today(),ids:[...new Set([...fueraHoy(),...ids])]};save();if(cur==='hoy')renderHoy()}
+function ponerAlarma(cual){if(cual)st.alarma={d:today(),cual};else delete st.alarma;save();if(cual&&(run||paused||ended)){reset();lock(false)}syncTimer();if(cur==='hoy')renderHoy()}   // en pausa, el descanso se detiene
+// V17-V2: el número con que IArnold entiende «el segundo» y «el último». Va solo en el circuito (o bloque principal) de Hoy, que es lo que se puede nombrar por lugar.
+const num=(h,n)=>h.replace(/(<button class="row"[^>]*>)/,`$1<b class="num"><span class="sr">Número </span>${n}</b>`);
+const conCam=(items,cam,n)=>items.map((it,i)=>{const h=cam&&cam[i+1]&&EX[cam[i+1].a]?rowCam(cam[i+1].a,cam[i+1].r):row(...it);return n?num(h,i+1):h}).join('');
 function sessionHTML(k,withTrack,cam){
   const s=SES[k],p=phase();
   if(k==='R') return `<div class="box"><p><b>Caminata de 30–45 minutos.</b> No es opcional si quieres bajar de peso.</p><p>Suma pasos durante el día: 8.000 a 10.000 diarios hacen más diferencia de lo que parece.</p></div>`;
@@ -373,10 +499,10 @@ function sessionHTML(k,withTrack,cam){
     <p class="note">Minutos impares: 15 swings. Minutos pares: 8 press (4 por brazo). Descansas lo que sobre del minuto. Usa el temporizador de abajo en modo EMOM.</p>
     <h3>Cierre <small>2 rondas</small></h3><div class="list">${row('kbrow','10 / lado')}${row('side','30 s / lado')}</div>`;
   } else {
-    h+=`<h3>Circuito <small>${p.r} rondas · ${p.rest} s de descanso</small></h3><div class="list">${cam?conCam(s.items,cam):s.items.map(i=>row(...i)).join('')}</div>`;
+    const nr=withTrack?rondasHoy():p.r;h+=`<h3>Circuito <small>${rondasT(nr)} · ${p.rest} s de descanso</small></h3><div class="list">${conCam(s.items,cam,withTrack)}</div>`;
     if(withTrack){
       const done=(st.rounds[today()+k])||0;
-      h+=`<div class="rounds" id="rounds">${Array.from({length:p.r},(_,i)=>`<button class="${i<done?'done':''}" data-r="${i+1}" aria-label="Ronda ${i+1}" aria-pressed="${i<done}">${i+1}</button>`).join('')}<span class="note" style="margin:0">Marca cada ronda al terminarla: el descanso parte solo</span></div>`;
+      h+=`<div class="rounds" id="rounds">${Array.from({length:nr},(_,i)=>`<button class="${i<done?'done':''}" data-r="${i+1}" aria-label="Ronda ${i+1}" aria-pressed="${i<done}">${i+1}</button>`).join('')}<span class="note" style="margin:0">Marca cada ronda al terminarla: el descanso parte solo</span></div>`;
     }
     h+=`<h3>Finalizador <small>3–4 min</small></h3><div class="list">${row('swing','3 × 15')}</div><p class="note">30 s de pausa entre series.</p>`;
   }
@@ -384,22 +510,59 @@ function sessionHTML(k,withTrack,cam){
 }
 
 // IArnold: el registro puede tener entradas {s:'IA', t:'IArnold', ss:<foco>} que no están en SES.
-const sesT=l=>l.s==='IA'?{t:l.t||'IArnold',s:l.ss||'rutina de IArnold'}:SES[l.s];
+const sesT=l=>l.s==='IA'?{t:String(l.t||'IArnold'),s:String(l.ss||'rutina de IArnold')}:SES[l.s];
 // IArnold: bloques ya calculados por app.js en st.ia, con el mismo marcado que sessionHTML.
-const iaHTML=(ia,cam)=>ia.bloques.map(b=>`<h3>${esc(b.t)} <small>${esc(b.p)}</small></h3><div class="list">${cam&&b.t===PRINCIPAL?conCam(b.items,cam):b.items.filter(i=>EX[i[0]]).map(i=>row(...i)).join('')}</div>`).join('');
+const iaHTML=(ia,cam)=>ia.bloques.map(b=>`<h3>${esc(b.t)} <small>${esc(b.p)}</small></h3>${b.t===PRINCIPAL?principalHTML(b.items,cam):`<div class="list">${b.items.filter(i=>EX[i[0]]).map(i=>row(...i)).join('')}</div>`}`).join('');
+/* V17-D: series marcables en la rutina de IArnold, con el patrón de las rondas de la pauta. DECISIÓN DEL DUEÑO DEL PROYECTO PENDIENTE: para volver
+   a la rutina sin marcas, MARCA_SERIES=false. Lo marcado vive en la rutina: st.ia.hechas={fecha:{posición:series}}; así viaja con
+   «Deshacer», sobrevive a recargar y es de cada perfil. Va por posición: si IArnold cambia el ejercicio, lo ya hecho sigue contando. */
+const MARCA_SERIES=true;
+const nSeries=r=>{const m=/^\s*(\d+)\s*×/.exec(r||'');return m?+m[1]:0};
+const marcasHoy=()=>(st.ia&&st.ia.hechas&&st.ia.hechas[today()])||{};
+function principalHTML(items,cam){
+  const f=fueraHoy(),m=marcasHoy();let hay=false;
+  const h=items.map((it,i)=>{
+    const c=cam&&cam[i+1]&&EX[cam[i+1].a]?cam[i+1]:null,id=c?c.a:it[0],r=c?c.r:it[1],fila=EX[id]?num(c?rowCam(id,r):row(id,r),i+1):'';
+    const n=MARCA_SERIES&&fila&&!f.includes(id)?nSeries(r):0;if(!n)return fila;
+    hay=true;const d=m[i+1]||0;
+    return `<div class="ej">${fila}<div class="rounds series" role="group" aria-label="Series de ${esc(EX[id].n)}">${Array.from({length:n},(_,j)=>`<button class="${j<d?'done':''}" data-serie="${i+1}.${j+1}" aria-label="Serie ${j+1} de ${n}" aria-pressed="${j<d}">${j+1}</button>`).join('')}</div></div>`}).join('');
+  return (hay?'<p class="note" style="margin:0 2px 8px">Marca cada serie al terminarla: el descanso parte solo</p>':'')+`<div class="list">${h}</div>`;
+}
+const itemsHoy=()=>{const cam=cambiosHoy()||{};return circuitoBase().map((it,i)=>cam[i+1]?[cam[i+1].a,cam[i+1].r]:it)};
+const descansoDe=id=>{const e=((window.IARNOLD_POOL||{}).EJERCICIOS||[]).find(x=>x.id===id);return e&&e.descanso>0?e.descanso:null};
+// El primer ejercicio al que le faltan series, o undefined si no queda ninguna.
+const sigue=()=>{const f=fueraHoy(),m=marcasHoy();return itemsHoy().map(([id,r],i)=>({id,pos:i+1,n:nSeries(r)})).find(x=>x.n&&!f.includes(x.id)&&(m[x.pos]||0)<x.n)};
+const enSeries=()=>MARCA_SERIES&&!!(st.ia&&st.ia.bloques)&&cur!=='ses';   // Sesiones siempre muestra la pauta
+function descansoS(){const s=enSeries()&&sigue();return s&&descansoDe(s.id)||phase().rest}
+function marcarSerie(pos,n){
+  const m=marcasHoy(),antes=m[pos]||0,ahora=antes===n?n-1:n;
+  st.ia.hechas=Object.assign({},st.ia.hechas,{[today()]:Object.assign({},m,{[pos]:ahora})});save();renderHoy();lock(true);
+  document.dispatchEvent(new CustomEvent('iarnold:serie',{detail:st.ia}));
+  if(ahora<antes)pararDescanso('s'+pos);else if(sigue())startRest(descansoDe(itemsHoy()[pos-1][0]),'s'+pos);else if(mode==='rest'&&(run||paused))reset();   // tras la última serie de todas no hay descanso
+}
 /* V05: cambios de IArnold solo por hoy, como capa sobre la pauta o la rutina de IArnold (no las modifica).
    st.cambios={d:fecha,k:clave,items:{pos:{de,a,r}}}; vale solo si la fecha y la clave son las de hoy. */
 const PRINCIPAL='Bloque principal';
-const claveHoy=()=>st.ia&&st.ia.bloques?'IA:'+st.ia.sesionId:ROT[st.idx];
+const claveHoy=()=>st.ia&&st.ia.bloques?'IA:'+st.ia.sesionId:VIS.pauta?ROT[st.idx]:null;
+/* V18: menos rondas solo por hoy. st.ajuste={d:fecha,k:clave,i:lugar en la rotación,rondas,minutos}. La pauta no se toca: esto es una capa, como los cambios.
+   Nunca más rondas que las del profesional ni menos que las ya marcadas. */
+const ajusteHoy=()=>{const a=st.ajuste;return a&&a.d===today()&&a.k===claveHoy()&&a.i===st.idx&&Number.isInteger(a.rondas)&&a.rondas>0?a:null};
+const rondasHoy=()=>{const a=ajusteHoy(),n=phase().r;return a?Math.min(n,Math.max(a.rondas,st.rounds[today()+a.k]||0)):n};
+const minutosPauta=plena=>{const a=plena?null:ajusteHoy();return a&&a.minutos>0?a.minutos:25};   // plena: los de la pauta completa, sin el ajuste de hoy
+const rondasT=n=>n+(n===1?' ronda':' rondas');
+function ajustar(x){if(x)st.ajuste={d:today(),k:claveHoy(),i:st.idx,rondas:x.rondas,minutos:x.minutos};else delete st.ajuste;save();if(cur==='hoy')renderHoy()}
+const hayRutina=()=>VIS.pauta||!!(st.ia&&st.ia.bloques);   // V17-B: un perfil importado no ve la pauta A-B-C (es ficticia y no respeta su evaluación)
 const cambiosHoy=()=>{const c=st.cambios;return c&&c.d===today()&&c.k===claveHoy()&&c.items&&Object.keys(c.items).length?c.items:null};
 function circuitoBase(){
   if(st.ia&&st.ia.bloques){const b=st.ia.bloques.find(x=>x.t===PRINCIPAL);return b?b.items.slice():[]}
+  if(!VIS.pauta)return [];
   const s=SES[ROT[st.idx]];return s.items?s.items.slice():[];
 }
 const circuitoHoy=()=>{const cam=cambiosHoy()||{};return circuitoBase().map((it,i)=>cam[i+1]?cam[i+1].a:it[0])};
 function todosHoy(){
   const c=circuitoHoy();
   if(st.ia&&st.ia.bloques)return st.ia.bloques.flatMap(b=>b.t===PRINCIPAL?c:b.items.map(i=>i[0]));
+  if(!VIS.pauta)return [];
   const k=ROT[st.idx];if(k==='R')return [];
   return SES[k].emom?[...WARM.map(w=>w[0]),'swing','kbpress','kbrow','side']:[...WARM.map(w=>w[0]),...c,'swing'];
 }
@@ -409,48 +572,136 @@ function cambiar(pos,a,r){
   if(a===base[0])delete c.items[pos];else c.items[pos]={de:base[0],a,r};
   st.cambios=c;save();if(cur==='hoy')renderHoy();return true;
 }
-function deshacerCambios(){const h=cambiosHoy();st.cambios=null;save();if(cur==='hoy')renderHoy();return h}
+// V17-F3: deshacer conserva el reemplazo de lo que hoy salió por dolor. Devuelve lo que sí deshizo, o null.
+function deshacerCambios(){
+  const h=cambiosHoy()||{},f=fueraHoy(),q={},d={};Object.keys(h).forEach(p=>{(f.includes(h[p].de)&&!f.includes(h[p].a)?q:d)[p]=h[p]});
+  st.cambios=Object.keys(q).length?{d:today(),k:claveHoy(),items:q}:null;save();if(cur==='hoy')renderHoy();return Object.keys(d).length?d:null}
+// V17-F3: deja una posición como estaba antes del último cambio (previo: el cambio que tenía, o null).
+function restaurarCambio(pos,previo){const h=Object.assign({},cambiosHoy());if(previo)h[pos]=previo;else delete h[pos];st.cambios=Object.keys(h).length?{d:today(),k:claveHoy(),items:h}:null;save();if(cur==='hoy')renderHoy()}
+const HTML_PAUSA='<div class="box" id="pausa" role="status"><p><b>Rutina en pausa por hoy.</b></p><p>Contaste una señal que no se entrena: para y consulta a tu profesional. Cuando ya lo hayas visto, o si te entendí mal, dilo con los botones de la pestaña IArnold.</p><button class="ghost" data-ir="ia">Ir a IArnold</button></div>';
+const traba=()=>{const x=st.pend;return !!x&&x.d===today()&&!alarmaHoy()&&!!(x.duda||x.dolorPend)};
+const pintado=()=>document.dispatchEvent(new CustomEvent('iarnold:pintado'));
+const ultimaHTML=last=>`<p class="note" style="text-align:center">${last?`Última: ${esc(sesT(last).t)} el ${esc(fmt(last.d))}`:'Aún no registras sesiones.'}</p>`;
+const hechaHTML=last=>last&&last.d===today()?`${sinGuardar?'<div class="box" role="status"><p><b>No pude guardar en este teléfono.</b> Puede faltar espacio o estar en modo privado: si cierras la app, se pierde lo de hoy.</p></div>':''}<div class="done-bar" role="status"><span><b>✓ ${esc(sesT(last).t)} registrado hoy.</b>${hayRutina()?' Abajo, lo que sigue.':''}</span><button id="undoHoy">Deshacer</button></div>`:'';
+// V17-B: Hoy de un perfil importado: su rutina de IArnold o, si no hay, la invitación a pedirla.
+function renderHoyPerfil(){
+  const ia=st.ia&&st.ia.bloques?st.ia:null,cam=cambiosHoy(),al=alarmaHoy(),last=st.log[st.log.length-1],venc=window.IARNOLD_POOL&&perfilM().vencido;
+  if(ia)delete st.avisoHoy;   // con otra rutina en Hoy, el aviso de que salió la anterior ya cumplió
+  document.getElementById('v-hoy').innerHTML=`
+  <div class="top"><h1>Hoy</h1><div class="pill"><b>${esc(pfA.alias)}</b>Evaluación del ${esc(PF.fechaTxt(pfA.eval.fecha))}</div></div>
+  ${hechaHTML(last)}${!venc&&pfA.eval.reeval&&pfA.eval.reeval<=today()?`<div class="box" role="status"><p><b>Toca reevaluar.</b> Tu profesional anotó una nueva evaluación para el ${esc(PF.fechaTxt(pfA.eval.reeval))}.</p></div>`:''}
+  ${ia?`<div class="hero"><div class="k">Rutina de IArnold</div><h2>${esc(ia.titulo)}</h2><p>${esc(ia.texto)}</p></div>`
+    :venc?`<div class="hero"><div class="k">Falta una evaluación vigente</div><h2>Pide una nueva</h2><p>La tuya ya no calza con la lista de ejercicios, así que por seguridad no armo rutinas. ${esc(venc)}</p><button class="cta" data-ir="plan">Ir a mi evaluación</button></div>`
+    :al?'':`${st.avisoHoy&&st.avisoHoy.d===today()&&st.avisoHoy.t?`<div class="box" role="status"><p>${esc(st.avisoHoy.t)}</p></div>`:''}<div class="hero"><div class="k">Sin rutina para hoy</div><h2>¿Qué entrenamos?</h2><p>Dile a IArnold dónde estás, qué implementos tienes y cuánto tiempo. Arma tu rutina solo con lo que permite tu evaluación.</p><button class="go cta" data-ir="ia">Pedir mi rutina</button></div>`}
+  ${al?HTML_PAUSA:ia?marcaFuera(iaHTML(ia,cam))+'<button class="go cta" id="done">Terminé la sesión</button>':''}
+  ${ultimaHTML(last)}`;
+  setTimerMode('rest');syncTimer();pintado();
+}
+const dejada=()=>st.dejada&&st.dejada.d===today()&&st.dejada.ia?st.dejada.ia:null;   // V17-D: la rutina que salió con «Volver a la rotación», por si fue sin querer
 function renderHoy(){
-  const k=ROT[st.idx],s=SES[k],p=phase(),ia=st.ia&&st.ia.bloques?st.ia:null,cam=cambiosHoy();
+  if(!VIS.pauta)return renderHoyPerfil();
+  const k=ROT[st.idx],s=SES[k],p=phase(),ia=st.ia&&st.ia.bloques?st.ia:null,cam=cambiosHoy(),al=alarmaHoy();
   const last=st.log[st.log.length-1];
   document.getElementById('v-hoy').innerHTML=`
-  <div class="top"><h1>Hoy</h1><div class="pill"><b>Semana ${week()}</b>${p.lbl}: ${p.goal.toLowerCase()}</div></div>
-  ${last&&last.d===today()?`<div class="done-bar" role="status"><span><b>✓ ${esc(sesT(last).t)} registrado hoy.</b> Abajo, lo que sigue.</span><button id="undoHoy">Deshacer</button></div>`:''}
+  <div class="top"><h1>Hoy</h1><div class="pill"><b>Semana ${week()}</b>${p.lbl}: ${p.goal.toLowerCase()}${otrosPerfiles?`<br>${PF.NOMBRE_DEMO}`:''}</div></div>
+  ${hechaHTML(last)}${!ia&&!al&&dejada()?'<div class="done-bar" role="status"><span><b>Volviste a la rotación.</b> Tu rutina de IArnold salió de Hoy.</span><button id="rotDes">Deshacer</button></div>':''}
   <div class="hero"><div class="k">${ia?'Rutina de IArnold':`Sesión ${st.idx+1} de 7 en la rotación`}</div><h2>${ia?esc(ia.titulo):`${s.t} · ${s.s}`}</h2>
-  <p>${ia?esc(ia.texto):k==='R'?'Hoy toca recuperar. Sal a caminar.':k==='C'?`Unos 20 minutos. EMOM de ${p.emom} min más cierre.`:`Unos 25 minutos. ${p.r} rondas con ${p.rest} s de descanso.`}</p>
+  <p>${ia?esc(ia.texto):k==='R'?'Hoy toca recuperar. Sal a caminar.':k==='C'?`Unos 20 minutos. EMOM de ${p.emom} min más cierre.`:`Unos ${minutosPauta()} minutos. ${rondasT(rondasHoy())} con ${p.rest} s de descanso.${ajusteHoy()?' Más corta, solo por hoy.':''}`}</p>
   <div class="rot" role="img" aria-label="Rotación: A, B, C, A, B, C y descanso">${ROT.map((r,i)=>`<i class="${i<st.idx?'was':i===st.idx?'now':''}">${r==='R'?'D':r}</i>`).join('')}</div></div>
-  ${ia?iaHTML(ia,cam):sessionHTML(k,true,cam)}
-  <button class="go cta" id="done">${!ia&&k==='R'?'Listo, caminé':'Terminé la sesión'}</button>${ia?'<button class="ghost" id="iaRot">Volver a la rotación</button>':''}
-  <p class="note" style="text-align:center">${last?`Última: ${esc(sesT(last).t)} el ${esc(fmt(last.d))}`:'Aún no registras sesiones.'}</p>`;
-  setTimerMode(!ia&&k==='C'?'emom':'rest');
+  ${al?HTML_PAUSA:marcaFuera(ia?iaHTML(ia,cam):sessionHTML(k,true,cam))}
+  ${al?'':`<button class="go cta" id="done">${!ia&&k==='R'?'Listo, caminé':'Terminé la sesión'}</button>`}${ia&&!al?'<button class="ghost" id="iaRot">Volver a la rotación</button>':''}
+  ${ultimaHTML(last)}`;
+  setTimerMode(!ia&&k==='C'?'emom':'rest');pintado();
 }
-const fmt=d=>{const [y,m,dd]=d.split('-');return `${+dd}/${+m}`};
+const fmt=d=>{const [y,m,dd]=String(d||'').split('-');return `${+dd}/${+m}`};
 
 let sesSel='A';
 function renderSes(){
   document.getElementById('segSes').innerHTML=['A','B','C'].map(k=>`<button class="${k===sesSel?'on':''}" data-s="${k}">${SES[k].t}</button>`).join('');
-  document.getElementById('sesBody').innerHTML=`<div class="hero"><div class="k">${SES[sesSel].t}</div><h2>${SES[sesSel].s}</h2><p>Úsala si quieres repetir o adelantar una sesión. El registro y la rotación se manejan desde Hoy.</p></div>${sessionHTML(sesSel,false)}`;
+  document.getElementById('sesBody').innerHTML=(alarmaHoy()?HTML_PAUSA.replace(' id="pausa"',''):'')+`<div class="hero"><div class="k">${SES[sesSel].t}</div><h2>${SES[sesSel].s}</h2><p>Úsala si quieres repetir o adelantar una sesión. El registro y la rotación se manejan desde Hoy.</p></div>${alarmaHoy()?'':marcaFuera(sessionHTML(sesSel,false))}`;
 }
 
 // V10: Ejercicios muestra todo el pool (leído en vivo de pool.js), agrupado por implemento.
 // Primero los 3 grupos y las 15 de siempre, en su orden; después el resto del pool.
 // La marca «no va con el perfil de ejemplo» la decide motivoRechazo del motor (con todos los implementos).
+let libLista=false;   // V17-D: se arma una vez (el perfil y el pool no cambian sin recargar): conserva grupos plegados, búsqueda y posición
 function renderLib(){
+  if(libLista)return;
   const groups=[['kettlebell',['goblet','swing','lunge','kbpress','kbrow','halo']],['barra_z',['rdl','floor','row','ohp','curl']],['peso_corporal',['plank','side','squat','hinge']]];
   const P=window.IARNOLD_POOL,M=window.IARNOLD_MOTOR,el=document.getElementById('libBody');
   if(!P||!M){el.innerHTML=groups.map(([g,ids])=>`<h3>${{kettlebell:'Kettlebell',barra_z:'Barra Z',peso_corporal:'Peso corporal'}[g]}</h3><div class="list">${ids.map(id=>row(id,'')).join('')}</div>`).join('');return}
-  const nom={};P.IMPLEMENTOS.forEach(i=>nom[i.id]=i.nombre);nom.kettlebell='Kettlebell';nom.barra_z='Barra Z';
+  libLista=true;const nom={};P.IMPLEMENTOS.forEach(i=>nom[i.id]=i.nombre);nom.kettlebell='Kettlebell';nom.barra_z='Barra Z';
   const todos=P.IMPLEMENTOS.map(i=>i.id),mapa=new Map(groups.map(([g,ids])=>[g,ids.slice()]));
   P.IMPLEMENTOS.forEach(i=>{if(!mapa.has(i.id))mapa.set(i.id,[])});
   P.EJERCICIOS.forEach(e=>{if(!EX[e.id])return;const g=e.implementos[0]||'peso_corporal';if(!mapa.has(g))mapa.set(g,[]);if(!mapa.get(g).includes(e.id))mapa.get(g).push(e.id)});
   const porId={};P.EJERCICIOS.forEach(e=>porId[e.id]=e);
   const fila=id=>{const e=porId[id];return e&&M.motivoRechazo(P,P.PERFIL_EJEMPLO,todos,e)?row(id,'').replace('</small>',` · <span class="bloq">No va con el perfil de ejemplo</span></small>`):row(id,'')};
+  if(VIS.suPool){   // V17-B: solo lo que su evaluación permite, con todos los implementos; lo demás, aparte, plegado y sin poder abrirse
+    const pm=perfilM(),fuera=[];[...mapa].forEach(([g,ids])=>mapa.set(g,ids.filter(id=>{const m=porId[id]&&M.motivoRechazo(P,pm,todos,porId[id]);if(m)fuera.push([porId[id].nombre,m]);return porId[id]&&!m})));
+    const n=[...mapa.values()].reduce((s,ids)=>s+ids.length,0);
+    document.getElementById('ejSub').innerHTML='<b>Tu pool</b>'+esc(pfA.alias);
+    el.innerHTML=`<p class="note">${n} de ${P.EJERCICIOS.length} ejercicios van con tu evaluación${fuera.length?`. Los otros ${fuera.length} están al final`:''}. Lista provisoria. Toca un grupo para plegarlo.</p>`+
+      [...mapa].filter(([,ids])=>ids.length).map(([g,ids])=>`<details class="libg" open><summary><h3>${esc(nom[g]||g)}<small>${ids.length}</small></h3></summary><div class="list">${ids.map(id=>row(id,'')).join('')}</div></details>`).join('')+
+      (fuera.length?`<details class="libg" id="libFuera"><summary><h3>Fuera por tu evaluación<small>${fuera.length}</small></h3></summary><div class="box"><ul>${fuera.map(([a,m])=>`<li><b>${esc(a)}</b>: ${esc(m)}</li>`).join('')}</ul></div></details>`:'');
+    return;
+  }
   const n=[...mapa.values()].reduce((s,ids)=>s+ids.length,0);
   el.innerHTML=`<p class="note">Pool provisorio: ${n} ejercicios. El contenido final lo define el kinesiólogo. Toca un grupo para plegarlo.</p>`+
     [...mapa].filter(([,ids])=>ids.length).map(([g,ids])=>`<details class="libg" open><summary><h3>${esc(nom[g]||g)}<small>${ids.length}</small></h3></summary><div class="list">${ids.map(fila).join('')}</div></details>`).join('');
 }
 
+// V17-D: buscador. Todas las palabras deben estar en el nombre, el implemento, los músculos o el grupo.
+const plano=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function filtrarLib(){
+  const q=plano(document.getElementById('libQ').value).split(/\s+/).filter(Boolean),esta=t=>q.every(w=>t.includes(w));let n=0,nf=0;
+  document.querySelectorAll('#libBody .libg').forEach(d=>{
+    const g=plano(d.querySelector('h3').firstChild.textContent),fuera=d.id==='libFuera';let k=0;
+    d.querySelectorAll(fuera?'li':'.row').forEach(x=>{
+      if(!x._t){const e=EX[x.dataset.ex],p=e&&window.IARNOLD_POOL.EJERCICIOS.find(y=>y.id===x.dataset.ex);x._t=e?plano([e.n,e.eq,e.m,p?p.musculos.join(' '):''].join(' '))+' '+g:plano(x.querySelector('b').textContent)}
+      const s=esta(x._t);x.hidden=!s;if(s)k++});
+    const c=d.querySelector('h3 small');if(!d._n)d._n=c.textContent;c.textContent=q.length?k:d._n;
+    d.hidden=!k;if(fuera)nf=k;else n+=k;
+    if(q.length){if(d._era===undefined)d._era=d.open;d.open=true}else if(d._era!==undefined){d.open=d._era;delete d._era}
+  });
+  const nota=document.querySelector('#libBody>.note');if(nota)nota.hidden=!!q.length;
+  document.getElementById('libN').textContent=!q.length?'':n?n+(n===1?' ejercicio':' ejercicios'):nf?'Ninguno en tu pool: está fuera por tu evaluación.':'Ningún ejercicio con esas palabras. Prueba con un músculo o un implemento.';
+}
+document.getElementById('libQ').addEventListener('input',()=>{
+  filtrarLib();const c=document.getElementById('libBusca'),y=document.getElementById('libBody').getBoundingClientRect().top+window.scrollY-c.offsetHeight;
+  if(window.scrollY>y)window.scrollTo(0,Math.max(0,y));   // los resultados parten arriba
+});
+document.getElementById('libQ').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+
+// V17-B: bloque «Perfil» de Ajustes. Lo usan todos los perfiles; los toques los atiende app.js.
+function perfilesHTML(){
+  const ls=[{id:PF.DEMO,alias:PF.NOMBRE_DEMO},...PF.leer(almacen).lista];
+  return `<h3 id="perfiles">Perfil</h3><p class="note">Cada perfil tiene su evaluación, sus implementos, su Hoy y sus resultados. Separa, no protege: quien use este teléfono puede cambiar de perfil.</p>
+  <div class="list" style="margin-top:8px">${ls.map(p=>{const on=p.id===pfA.id;return `<button class="row plain" data-perfil="${esc(p.id)}" aria-pressed="${on}"><span class="nm">${esc(p.alias)}${p.eval?`<small>Evaluación del ${esc(PF.fechaTxt(p.eval.fecha))}${p.eval.prof?' · '+esc(p.eval.prof):''}</small>`:''}</span>${on?'<span class="usa">En uso</span>':''}</button>`}).join('')}
+  <button class="row plain" id="pfPegar" aria-expanded="false" aria-controls="pfCaja">Pegar evaluación</button>
+  <div id="pfCaja" hidden><label class="note" for="pfTxt">Pega aquí el enlace o el código que te mandó tu profesional.</label><textarea id="pfTxt" rows="4" autocomplete="off" spellcheck="false"></textarea><button class="go cta" id="pfRevisar" style="margin-top:8px">Revisar</button></div>
+  ${VIS.pauta?'':'<button class="row plain" id="pfBorrar">Borrar este perfil</button>'}</div><p class="note" id="pfMsg" role="status"></p>`;
+}
+const defsHTML=xs=>xs.map(([k,v])=>`<p><b>${esc(k)}:</b> ${esc(v)}</p>`).join('');
+const leeLista=b=>{try{const l=JSON.parse(localStorage.getItem(claveDe(b)));return Array.isArray(l)?l.filter(esObj):[]}catch(e){return []}};
+function renderPlanPerfil(){
+  const P=window.IARNOLD_POOL,M=window.IARNOLD_MOTOR,ev=pfA.eval,venc=perfilM().vencido,d=venc?null:PF.detalle(ev,P),hist=st.log.slice(-10).reverse();
+  const ses=leeLista('iarnold.registro.v1').filter(s=>s&&!s.deshecha&&Array.isArray(s.items)),av=M.avance(ses,new Date()),dol=leeLista('iarnold.dolor.v1');
+  const cam=leeLista('iarnold.cambios.v1').filter(c=>c&&!c.deshecho).length+ses.reduce((s,x)=>s+(x.cambios||[]).length,0);
+  const nomE=id=>(P.EJERCICIOS.find(e=>e.id===id)||{nombre:'un ejercicio'}).nombre,ACC={seguir:'seguir',reducir:'bajar la exigencia',cambiar:'cambiar de ejercicio',detener:'detener',consultar:'consultar con tu profesional'};
+  document.getElementById('planBody').innerHTML=`
+  <div class="hero"><div class="k">${esc(pfA.alias)}</div><h2>Tu evaluación</h2><p>${venc?esc(venc):`La hizo ${esc(ev.prof)} el ${esc(PF.fechaTxt(ev.fecha))}. IArnold no puede saltársela.`}</p></div>
+  ${venc?'<div class="box" role="status"><p><b>Pide una evaluación nueva.</b> Esta ya no calza con la lista de ejercicios y, por seguridad, no se arman rutinas con ella.</p></div>':`
+  ${ev.reeval&&ev.reeval<=today()?`<div class="box" role="status"><p><b>Toca reevaluar.</b> Tu profesional anotó una nueva evaluación para el ${esc(PF.fechaTxt(ev.reeval))}.</p></div>`:''}
+  <div class="box">${defsHTML(d.reglas)}</div>
+  ${d.propuesta.length?`<h3>Otros datos <small>sin validar</small></h3><div class="box">${defsHTML(d.propuesta)}<p class="note">Son solo un registro: no cambian tus rutinas.</p></div>`:''}`}
+  <h3>Tus resultados</h3><div class="box"><p><b>Sesiones terminadas:</b> ${st.log.length}</p><p><b>Rutinas armadas:</b> ${ses.length}</p><p><b>Ejercicios hechos:</b> ${av.ejerciciosHechos} de ${av.ejerciciosPlanificados}${av.adherencia===null?'':` (${av.adherencia} %)`}</p>${av.seriesMarcadas?`<p><b>Series marcadas:</b> ${av.seriesMarcadas}</p>`:''}<p><b>Cambios de ejercicio:</b> ${cam} ${cam===1?'pedido':'pedidos'}</p><p><b>Avisos de dolor:</b> ${dol.length}</p>
+  ${dol.length?`<ul>${dol.filter(x=>typeof x.fecha==='string').slice(-5).reverse().map(x=>`<li>${esc(fmt(x.fecha))}: ${esc(nomE(x.ejercicio))}, ${typeof x.n==='number'?`${esc(String(x.n).replace('.',','))} de 10 (${esc(ACC[x.accion]||'')})`:'no dijo cuánto'}</li>`).join('')}</ul>`:''}</div>
+  <h3>Historial <small>${st.log.length} ${st.log.length===1?'sesión':'sesiones'}</small></h3><div class="box hist">${hist.length?hist.map(h=>`<div><b>${esc(fmt(h.d))}</b> · ${esc(sesT(h).t)} ${esc(sesT(h).s.toLowerCase())}</div>`).join(''):'Todavía no hay registros. Marca tu primera sesión en Hoy.'}</div>
+  <h3>Ajustes</h3><div class="list"><button class="row plain" id="undo">Deshacer la última sesión marcada</button></div>
+  <p class="note" id="resetMsg"></p>${perfilesHTML()}`;
+}
 function renderPlan(){
+  if(!VIS.planFijo)return renderPlanPerfil();
   const p=phase(),hist=st.log.slice(-10).reverse();
   document.getElementById('planBody').innerHTML=`
   <div class="hero"><div class="k">Semana ${week()} · ${p.lbl}</div><h2>${p.goal}</h2><p>Partiste el ${esc(fmt(st.start))}. La fase avanza sola con las semanas.</p></div>
@@ -465,47 +716,64 @@ function renderPlan(){
   <li><b>Déficit moderado</b>: come algo menos que hoy, sin dietas extremas, o se te cae la fuerza.</li>
   <li><b>Camina todos los días</b>: 8.000 a 10.000 pasos.</li></ul></div>
   <h3>Cómo medir</h3><div class="box"><ul><li>Pésate 1–2 veces por semana, a la misma hora. Mira la tendencia del mes, no el número de un día.</li><li>Si las repeticiones o el tiempo de plancha suben, estás ganando fuerza.</li></ul></div>
-  <h3>Historial <small>${st.log.length} sesiones</small></h3><div class="box hist">${hist.length?hist.map(h=>`<div><b>${esc(fmt(h.d))}</b> · ${esc(sesT(h).t)} ${esc(sesT(h).s.toLowerCase())}</div>`).join(''):'Todavía no hay registros. Marca tu primera sesión en Hoy.'}</div>
+  <h3>Historial <small>${st.log.length} ${st.log.length===1?'sesión':'sesiones'}</small></h3><div class="box hist">${hist.length?hist.map(h=>`<div><b>${esc(fmt(h.d))}</b> · ${esc(sesT(h).t)} ${esc(sesT(h).s.toLowerCase())}</div>`).join(''):'Todavía no hay registros. Marca tu primera sesión en Hoy.'}</div>
   <h3>Ajustes</h3><div class="list">
   <button class="row plain" id="undo">Deshacer la última sesión marcada</button>
   <button class="row plain" id="reset">Reiniciar el plan desde la semana 1</button></div>
-  <p class="note" id="resetMsg"></p>`;
+  <p class="note" id="resetMsg"></p>${perfilesHTML()}`;
 }
 
 /* ---------- HOJA DE EJERCICIO ---------- */
 let opener=null;
 function openEx(id){
   const e=EX[id],hs=HOLD[id];
-  opener=document.activeElement;
-  document.getElementById('sheetBody').innerHTML=`
+  abrirHoja(`
   <div class="sh-top"><div><h2 id="shTitle">${esc(e.n)}</h2><p>${esc(e.eq)} · ${esc(e.m)}</p></div><button class="ghost" id="close" aria-label="Cerrar">✕</button></div>
   <button class="vid" id="vid" data-v="${e.v}" style="background-image:url(https://i.ytimg.com/vi/${e.v}/hqdefault.jpg)" aria-label="Reproducir video"><span class="play"></span></button>
   <a class="yt" href="https://www.youtube.com/watch?v=${e.v}" target="_blank" rel="noopener">Si no se reproduce aquí, ábrelo en YouTube ↗</a>
-  ${hs?`<div class="hold"><span>Cronómetro, con 5 s para acomodarte:</span>${hs.map(s=>`<button data-hold="${s}" data-id="${id}">${s} s</button>`).join('')}</div>`:''}
+  ${hs&&!alarmaHoy()?`<div class="hold"><span>Cronómetro, con 5 s para acomodarte:</span>${hs.map(s=>`<button data-hold="${s}" data-id="${id}">${s} s</button>`).join('')}</div>`:''}
   <div class="sec">Cómo se hace</div><ol>${e.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>
   <div class="sec">Errores comunes</div><ul>${e.err.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
   <div class="sec">Ajustar dificultad</div><ul><li><b>Más fácil:</b> ${esc(e.easy)}</li><li><b>Más difícil:</b> ${esc(e.hard)}</li></ul>
-  <div class="tip">${esc(e.tip)}</div>`;
+  <div class="tip">${esc(e.tip)}</div>`);
+}
+// V17-B: la hoja también muestra la evaluación por importar. El HTML debe traer un botón #close y un título #shTitle.
+function abrirHoja(html){
+  opener=document.activeElement;
+  document.getElementById('sheetBody').innerHTML=html;
   document.getElementById('sheet').classList.add('on');
   document.documentElement.classList.add('lock');
   document.getElementById('close').focus({preventScroll:true});
-  // Una entrada en el historial para que el botón "atrás" del teléfono cierre la hoja y no la app.
-  if(!(history.state&&history.state.sheet))history.pushState({sheet:1},'');
+  entrarCapa();
 }
 function closeEx(fromBack){
   const sh=document.getElementById('sheet');if(!sh.classList.contains('on'))return;
   sh.classList.remove('on');document.getElementById('sheetBody').innerHTML='';
   document.documentElement.classList.remove('lock');
   if(opener&&opener.isConnected)opener.focus({preventScroll:true});opener=null;
-  if(fromBack!==true&&history.state&&history.state.sheet)history.back();
+  if(fromBack!==true)salirCapa();
 }
-window.addEventListener('popstate',()=>closeEx(true));
+/* Botón «atrás» del teléfono: cierra lo que esté encima (hoja, panel o capa de voz) y no la app. V17-D: una sola entrada del historial
+   para todas. Al cerrar con un botón se retira un instante después, por si se abre otra enseguida (de la capa al panel). */
+const capas=[{abierta:()=>document.getElementById('sheet').classList.contains('on'),cerrar:()=>closeEx(true)}];   // app.js suma el panel y la capa
+const hayCapa=()=>capas.some(c=>c.abierta());
+let tVolver=null,volviendo=false;
+function entrarCapa(){
+  clearTimeout(tVolver);if(volviendo||(history.state&&history.state.sheet))return;
+  history.scrollRestoration='manual';history.pushState({sheet:1},'');   // manual: al cerrar, el navegador no mueve la lista
+}
+function salirCapa(){clearTimeout(tVolver);tVolver=setTimeout(()=>{if(!hayCapa()&&history.state&&history.state.sheet){volviendo=true;history.back()}},0)}
+window.addEventListener('popstate',()=>{
+  history.scrollRestoration='auto';
+  if(volviendo)volviendo=false;else{const c=capas.find(x=>x.abierta());if(c)c.cerrar()}
+  if(hayCapa())entrarCapa();
+});
 
 /* ---------- TEMPORIZADOR ---------- */
 // Cuenta contra el reloj y no sumando ticks: sigue exacto aunque el teléfono se bloquee o la app pase a segundo plano.
 // Modos: 'rest' (descanso entre rondas), 'emom' (día C) y 'hold' (aguantar una plancha, con 5 s para acomodarse).
 const HOLD={plank:[20,30,45],side:[30]},PREP=5;
-let mode='rest',base='rest',cur='hoy',run=false,paused=false,ended=false,endAt=0,remain=0,total=0,iv=null,lastKey='',hold=null,actx=null,wake=null,asking=false,awake=false,awakeT=null;
+let mode='rest',base='rest',cur='hoy',run=false,paused=false,ended=false,endAt=0,remain=0,total=0,iv=null,lastKey='',hold=null,actx=null,wake=null,asking=false,awake=false,awakeT=null,restDe=null;
 const T=document.getElementById('timer'),tv=document.getElementById('tval'),tl=document.getElementById('tlab'),tgo=document.getElementById('tgo'),tf=document.getElementById('tfill');
 const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
 function beep(f=880,d=.18){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.connect(g);g.connect(actx.destination);g.gain.setValueAtTime(.25,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+d);o.start();o.stop(actx.currentTime+d)}catch(e){}try{navigator.vibrate&&navigator.vibrate(200)}catch(e){}}
@@ -523,32 +791,45 @@ async function lock(on){
     }else if(wake){const w=wake;wake=null;await w.release()}
   }catch(e){asking=false}
 }
-const syncTimer=()=>{T.style.display=(cur==='hoy'||cur==='ses'||run||paused||ended)?'flex':'none'};
-const durMs=()=>mode==='emom'?phase().emom*6e4:mode==='hold'?(hold.s+PREP)*1e3:phase().rest*1e3;
+const syncTimer=()=>{T.style.display=!alarmaHoy()&&((cur==='hoy'&&hayRutina())||cur==='ses'||run||paused||ended)?'flex':'none';document.documentElement.classList.toggle('con-timer',T.style.display==='flex')};
+const durMs=()=>mode==='emom'?phase().emom*6e4:mode==='hold'?(hold.s+PREP)*1e3:descansoS()*1e3;
+// V17-D: el temporizador en curso se guarda (st.timer) para retomarlo si el teléfono recarga la página. restDe: qué marca lo partió.
+function guardarT(){
+  if(run||paused)st.timer={d:today(),mode,endAt,remain,total,paused,de:restDe,hold:mode==='hold'?{id:hold.id,s:hold.s}:null};
+  else if(st.timer)delete st.timer;else return;
+  save();
+}
+function retomarT(t){
+  if(!t||alarmaHoy()||!['rest','emom','hold'].includes(t.mode))return;
+  const ms=t.paused?t.remain:t.endAt-Date.now();if(!(ms>0&&ms<=t.total)||(t.paused&&t.d!==today()))return;   // ya terminó, o el dato no sirve
+  if(t.mode==='hold'){if(!t.hold||!EX[t.hold.id]||!(t.hold.s>0))return;hold={id:t.hold.id,n:EX[t.hold.id].n,s:t.hold.s}}
+  mode=t.mode;total=t.total;remain=ms;restDe=t.de||null;go();if(t.paused)pause();
+}
+function pararDescanso(de){if(mode==='rest'&&restDe===de&&(run||paused||ended))reset()}   // al desmarcar: solo el descanso que partió esa marca
 function idle(){
-  clearInterval(iv);iv=null;run=paused=ended=false;lastKey='';
+  clearInterval(iv);iv=null;run=paused=ended=false;lastKey='';restDe=null;guardarT();
   T.classList.remove('run','alert','paused','end');tgo.textContent='Iniciar';tf.style.width='0';
   if(mode==='emom'){const p=phase();tv.textContent=`${p.emom}:00`;tl.innerHTML=`<b>EMOM ${p.emom} min</b>impar: swings · par: press`}
   else if(mode==='hold'){tv.textContent=mmss(hold.s);tl.innerHTML=`<b>${esc(hold.n)}</b>aguanta ${hold.s} s`}
-  else{tv.textContent=mmss(phase().rest);tl.innerHTML=`<b>Descanso</b>entre rondas`}
+  else{tv.textContent=mmss(descansoS());tl.innerHTML=`<b>Descanso</b>entre ${enSeries()?'series':'rondas'}`}
   syncTimer();
 }
 function setTimerMode(m){base=m;if(run||paused)return;mode=m;idle()}
 function reset(){mode=base;idle()}
-function begin(){
+function begin(s){
   try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}
-  total=durMs();remain=total;lastKey='';ended=false;T.classList.remove('end','alert');
+  total=s?s*1e3:durMs();remain=total;lastKey='';ended=false;T.classList.remove('end','alert');
   if(mode==='emom')beep(1200,.3);
   go();
 }
 function go(){
   endAt=Date.now()+remain;run=true;paused=false;
   T.classList.add('run');T.classList.remove('paused');tgo.textContent='Pausa';
-  lock(true);clearInterval(iv);iv=setInterval(frame,200);frame();syncTimer();
+  lock(true);clearInterval(iv);iv=setInterval(frame,200);frame();syncTimer();guardarT();
 }
 function pause(){
   remain=Math.max(0,endAt-Date.now());run=false;paused=true;clearInterval(iv);iv=null;
-  T.classList.remove('run');T.classList.add('paused');tgo.textContent='Seguir';
+  T.classList.remove('run');T.classList.add('paused');tgo.textContent='Seguir';guardarT();
 }
 function frame(){
   const ms=Math.max(0,endAt-Date.now());
@@ -588,30 +869,36 @@ function finish(){
   T.classList.remove('run','alert','paused');T.classList.add('end');tv.textContent='0:00';tf.style.width='100%';tgo.textContent='Iniciar';
   if(mode==='emom')tl.innerHTML='<b>EMOM terminado</b>sigue con el cierre';
   else if(mode==='hold'){tgo.textContent='Repetir';tl.innerHTML=`<b>¡Tiempo!</b>${hold.id==='side'?'cambia de lado y repite':'suelta y respira'}`}
-  else tl.innerHTML='<b>¡Vamos!</b>siguiente ronda';
-  syncTimer();
+  else tl.innerHTML=`<b>¡Vamos!</b>siguiente ${enSeries()?'serie':'ronda'}`;
+  syncTimer();guardarT();
 }
-function startRest(){mode='rest';begin()}
-function startHold(id,s){hold={id,n:EX[id].n,s};mode='hold';begin()}
-tgo.addEventListener('click',()=>{if(run)pause();else if(paused)go();else begin()});
+function startRest(s,de){mode='rest';restDe=de||null;begin(s)}
+function startHold(id,s){restDe=null;hold={id,n:EX[id].n,s};mode='hold';begin()}
+tgo.addEventListener('click',()=>{if(run)pause();else if(paused)go();else{restDe=null;begin()}});
+document.addEventListener('click',()=>{if(run&&(!actx||actx.state==='suspended'))try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}});   // retomado tras recargar: el pitido necesita un toque
 document.getElementById('tstop').addEventListener('click',reset);
 
 /* ---------- NAVEGACIÓN Y EVENTOS ---------- */
-function show(v){
+const posV={};let recordada=false;   // V17-D: dónde quedó cada pestaña (solo mientras la página está abierta)
+// arriba: ir al inicio aunque haya una posición guardada. Tocar la pestaña en la que ya estás también lleva al inicio.
+function show(v,arriba){
+  if(v==='ses'&&!VIS.sesiones)v='hoy';
+  if(v!==cur)posV[cur]=window.scrollY;if(v===cur||arriba)delete posV[v];
   cur=v;
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));
   document.querySelectorAll('nav button').forEach(b=>{const on=b.dataset.v===v;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
   if(!run&&!paused)reset();
   if(v==='hoy')renderHoy();if(v==='ses'){renderSes();setTimerMode(sesSel==='C'?'emom':'rest')}if(v==='ej')renderLib();if(v==='plan')renderPlan();
   syncTimer();
-  window.scrollTo(0,0);
+  recordada=posV[v]!==undefined;window.scrollTo(0,posV[v]||0);
 }
 // Deshace la última sesión marcada y devuelve las rondas que llevabas.
 function undo(){const l=st.log.pop();if(!l)return false;
   // IArnold: una entrada 'IA' no movió la rotación; se recupera su rutina si no hay otra activa.
-  if(l.s==='IA'){if(st.iaHecha&&!st.ia){st.ia=st.iaHecha;document.dispatchEvent(new CustomEvent('iarnold:deshecha',{detail:st.ia}))}st.iaHecha=null;save();return true}
+  if(l.s==='IA'){if(st.iaHecha){if(!st.ia)st.ia=st.iaHecha;document.dispatchEvent(new CustomEvent('iarnold:deshecha',{detail:st.iaHecha}))}else if(l.id)document.dispatchEvent(new CustomEvent('iarnold:deshecha',{detail:{sesionId:l.id,bloques:[]}}));st.iaHecha=null;save();return true}
   st.idx=(st.idx+6)%7;st.rounds=l.r?{[l.d+l.s]:l.r}:{};save();return true}
 let doneAt=0;
+const enfocar=s=>{const b=document.querySelector('#v-hoy '+s);if(b)b.focus({preventScroll:true})};   // Hoy se repinta entero: el foco vuelve al botón tocado
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
 document.addEventListener('click',e=>{
   const hb=e.target.closest('[data-hold]');if(hb){const id=hb.dataset.id,s=+hb.dataset.hold;closeEx();startHold(id,s);return}
@@ -619,16 +906,21 @@ document.addEventListener('click',e=>{
   const v=e.target.closest('#vid');if(v){if(!v.querySelector('iframe')){v.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${v.dataset.v}?autoplay=1&playsinline=1&rel=0" title="Video del ejercicio" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;v.style.cursor='default'}return}
   if(e.target.closest('#close')||e.target.id==='sheet'){closeEx();return}
   const s=e.target.closest('[data-s]');if(s){sesSel=s.dataset.s;renderSes();setTimerMode(sesSel==='C'?'emom':'rest');return}
-  const r=e.target.closest('[data-r]');if(r){const k=today()+ROT[st.idx],n=+r.dataset.r;st.rounds={[k]:(st.rounds[k]===n?n-1:n)};save();renderHoy();lock(true);if(st.rounds[k]===n&&n<phase().r)startRest();return}
+  // V17-V2: con una pregunta de seguridad abierta no se marca ni se termina: primero se responde.
+  if((e.target.closest('[data-r],[data-serie]')||e.target.id==='done')&&traba()){document.dispatchEvent(new CustomEvent('iarnold:traba'));return}
+  const r=e.target.closest('[data-r]');if(r){const k=today()+ROT[st.idx],n=+r.dataset.r,antes=st.rounds[k]||0,ahora=antes===n?n-1:n;st.rounds={[k]:ahora};save();renderHoy();lock(true);if(ahora<antes)pararDescanso('r');else if(n<rondasHoy())startRest(null,'r');else pararDescanso('r');enfocar(`[data-r="${n}"]`);return}
+  const se=e.target.closest('[data-serie]');if(se){const [p,n]=se.dataset.serie.split('.').map(Number);marcarSerie(p,n);enfocar(`[data-serie="${p}.${n}"]`);return}
   if(e.target.id==='done'){
     if(Date.now()-doneAt<1500)return;doneAt=Date.now();
-    if(st.ia){const ia=st.ia;st.log.push({d:today(),s:'IA',t:'IArnold',ss:ia.titulo});st.iaHecha=ia;st.ia=null;save();document.dispatchEvent(new CustomEvent('iarnold:hecha',{detail:ia}))} // IArnold: no avanza la rotación
-    else{const k=ROT[st.idx];st.log.push({d:today(),s:k,r:st.rounds[today()+k]||0});st.idx=(st.idx+1)%7;st.rounds={};save();}
+    if(st.ia){const ia=st.ia;st.log.push({d:today(),s:'IA',t:'IArnold',ss:ia.titulo,id:ia.sesionId});st.iaHecha=ia;st.ia=null;save();document.dispatchEvent(new CustomEvent('iarnold:hecha',{detail:ia}))} // IArnold: no avanza la rotación
+    else if(VIS.pauta){const k=ROT[st.idx];st.log.push({d:today(),s:k,r:st.rounds[today()+k]||0});st.idx=(st.idx+1)%7;st.rounds={};delete st.dejada;save();}
     clearInterval(iv);iv=null;run=paused=false;lock(false);renderHoy();window.scrollTo(0,0);return}
-  if(e.target.id==='iaRot'){st.ia=null;save();renderHoy();window.scrollTo(0,0);document.dispatchEvent(new CustomEvent('iarnold:rotacion'));return}
+  const ir=e.target.closest('[data-ir]');if(ir){show(ir.dataset.ir,true);return}
+  if(e.target.id==='iaRot'){st.dejada={d:today(),ia:st.ia};st.ia=null;save();renderHoy();window.scrollTo(0,0);document.dispatchEvent(new CustomEvent('iarnold:rotacion'));return}
+  if(e.target.id==='rotDes'){const ia=dejada();if(ia&&!st.ia){st.ia=ia;delete st.dejada;save();renderHoy();window.scrollTo(0,0);document.dispatchEvent(new CustomEvent('iarnold:rotacion-deshecha'))}return}
   if(e.target.id==='undoHoy'){if(undo()){renderHoy();window.scrollTo(0,0)}return}
-  if(e.target.id==='undo'){if(undo()){renderPlan();document.getElementById('resetMsg').textContent='Listo, se deshizo la última sesión.'}return}
-  if(e.target.id==='reset'){const b=e.target;if(b.dataset.c){st={start:today(),idx:0,log:[],rounds:{}};save();renderPlan();document.getElementById('resetMsg').textContent='Plan reiniciado. Hoy es tu semana 1.'}else{b.dataset.c='1';b.textContent='Toca de nuevo para confirmar (borra el historial)'}return}
+  if(e.target.id==='undo'){if(undo())setTimeout(()=>{renderPlan();document.getElementById('resetMsg').textContent='Listo, se deshizo la última sesión.'});return}   // V17-F: el registro se escribe un instante después; antes Plan mostraba lo viejo
+  if(e.target.id==='reset'){const b=e.target;if(b.dataset.c){st={start:today(),idx:0,log:[],rounds:{},fuera:st.fuera,alarma:st.alarma,...(st.pend?{pend:st.pend}:{}),...(st.zonas?{zonas:st.zonas}:{})};save();renderPlan();document.getElementById('resetMsg').textContent='Plan reiniciado. Hoy es tu semana 1.'}else{b.dataset.c='1';b.textContent='Toca de nuevo para confirmar (borra el historial)';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Reiniciar el plan desde la semana 1'}},4000)}return}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeEx();return}
@@ -640,19 +932,31 @@ document.addEventListener('keydown',e=>{
     else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}
   }
 });
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(awake)lock(true);if(run)frame()}});
+let diaVisto=today();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(awake)lock(true);if(run)frame();if(today()!==diaVisto){diaVisto=today();if(cur==='hoy')renderHoy();else if(cur==='ses')renderSes()}}});   // si cambió el día con la app abierta, Hoy no muestra lo de ayer
 
-renderHoy();
+if(!VIS.sesiones)document.querySelector('nav [data-v="ses"]').hidden=true;
+renderHoy();retomarT(timerPrevio);
+// Con la app abierta en dos pestañas: se toma lo que guardó la otra en vez de pisarlo. La pregunta pendiente y el temporizador son de cada una.
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue||sinGuardar)return;
+  const p=st.pend,t=st.timer;st=sano(load());if(!st.start)st.start=today();
+  if(p)st.pend=p;else delete st.pend;if(t)st.timer=t;else delete st.timer;
+  if(alarmaHoy()&&(run||paused||ended)){reset();lock(false)}
+  if(cur==='hoy')renderHoy();else if(cur==='ses')renderSes();syncTimer();
+});
 // Deja guardadas las miniaturas de todos los ejercicios para que la lista se vea completa sin conexión.
-const warm=()=>{if(navigator.onLine)Object.values(EX).forEach(e=>{new Image().src=thumb(e.v)})};
+const warm=()=>{const c=navigator.connection;if(c&&(c.saveData||c.type==='cellular'))return;if(navigator.onLine)Object.values(EX).forEach(e=>{new Image().src=thumb(e.v)})};
 if('requestIdleCallback' in window)requestIdleCallback(warm);else setTimeout(warm,1500);
 // IArnold: lo que app.js necesita del bloque principal (st se reasigna en «Reiniciar»: getter).
 window.RUTINA={EX,save,renderHoy,show,openEx,phase,today,row,esc,get st(){return st},get cur(){return cur},
-  clave:claveHoy,circuito:circuitoHoy,todos:todosHoy,base:circuitoBase,cambios:cambiosHoy,cambiar,deshacerCambios};
+  clave:claveHoy,circuito:circuitoHoy,todos:todosHoy,base:circuitoBase,cambios:cambiosHoy,cambiar,deshacerCambios,restaurarCambio,rondas:rondasHoy,minutosPauta,ajuste:ajusteHoy,ajustar,fuera:fueraHoy,sacar,alarma:alarmaHoy,ponerAlarma,
+  entrarCapa,salirCapa,capas,olvidar:v=>{delete posV[v]},get recordada(){return recordada},nSeries,   // V17-D
+  almacen,perfil:pfA,vistas:VIS,claveDe,perfilMotor:perfilM,abrirHoja,closeEx,tomarCodigo,get codigoPend(){const c=codigoPend;codigoPend=null;return c}};   // V17-B
 }
 </script>
-<script src="pool.js"></script>
-<script src="motor.js"></script>
-<script src="app.js"></script>
+<script src="motor.js?v=24"></script>
+<script src="voz.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
