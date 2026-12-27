@@ -3,11 +3,11 @@
    y cada rutina armada queda en «Hoy» (st.ia de la app, vía window.RUTINA). */
 {
   const P = window.IARNOLD_POOL, M = window.IARNOLD_MOTOR, PF = window.IARNOLD_PERFILES, VOZ = window.IARNOLD_VOZ;
-  const R = window.RUTINA;
+  const R = window.RUTINA; if (M.usarFichas) M.usarFichas(R.EX);   // vuelta G1: qué músculos trabaja cada ejercicio, para «uno de dorsales»
   // V17-B: perfil en uso (el de ejemplo o uno importado). VIS dice qué se muestra: solo el de ejemplo tiene pauta fija, casa y Claude.
   const perfil = R.perfilMotor(), VIS = R.vistas, EV = R.perfil.eval;
   const C = window.claude;
-  const perfilHoy = () => Object.assign({}, perfil, { fueraHoy: R.fuera() });   // V17-A: + lo que hoy dolió (6 o más)
+  const perfilHoy = () => Object.assign({}, perfil, { fueraHoy: [...new Set([...R.fuera(), ...dolioHoy()])] });   // V17-A: + lo que hoy dolió (6 o más). Vuelta G1: + lo que dolió con el corte o más, que sigue en Hoy pero no se vuelve a proponer
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const idx = Object.fromEntries(P.EJERCICIOS.map(e => [e.id, e]));
@@ -50,7 +50,7 @@
   let nDicho = 0, visto = -1;   // V17-D: mensajes ya anunciados al lector de pantalla y ya vistos en la pestaña
   const ultimaDuda = () => { for (let i = E.ui.length - 1; i >= 0; i--) if (E.ui[i].duda) return i; return -1; };
   // V17-F3: lo que quedó a medias (la pregunta de alarma, un dolor sin ejercicio, «¿Lo confirmas?», «¿La cambio?») sobrevive a recargar: va en st, por perfil.
-  const PEND = ['duda', 'dolorPend', 'pendientes', 'reemplazar', 'rearmar', 'ultimaIntencion', 'focoSuelto', 'prop', 'sigue'];
+  const PEND = ['duda', 'dolorPend', 'pendientes', 'reemplazar', 'rearmar', 'ultimaIntencion', 'focoSuelto', 'prop', 'sigue', 'zonaDicha'];
   function guardarPend() {
     let x = null;
     if (E.duda || E.dolorPend || E.pendientes || E.rearmar || E.prop) {
@@ -185,7 +185,14 @@
   // si la base lo rechaza, no pasa todo el registro a local.
   const guardarCambio = doc => { cambiosReg.push(doc); guardarSuelto(doc, KEY_CAM); };
   const dolSes = [];   // V17-V: lo anotado en esta visita, para «Qué cambió»
-  const guardarDolor = x => { dolSes.push({ ejercicio: x.ejercicio, n: x.n }); const doc = Object.assign({ id: 'dl' + Date.now() + '-' + dolSes.length, tipo: 'dolor', creada: new Date().toISOString(), fecha: R.today(), clave: R.clave() }, x); doloresReg.push(doc); guardarSuelto(doc, KEY_DOL); return doc; };
+  const guardarDolor = x => { dolSes.push({ ejercicio: x.ejercicio, n: x.n }); const doc = Object.assign({ id: 'dl' + Date.now() + '-' + dolSes.length, tipo: 'dolor', creada: new Date().toISOString(), fecha: R.today(), clave: R.clave() }, x); doloresReg.push(doc); guardarSuelto(doc, KEY_DOL); if (doc.accion === 'consultar' && doc.fecha === R.today()) recordarZona(); return doc; };
+  // Vuelta G1: con el corte o más, la zona que nombró la conversación queda recordada por hoy (conZona la junta; dolioHoy la usa).
+  // z: lo dicho hoy («hombro», «ejercicio:pushup»); e: los ejercicios nombrados por fecha (los siete últimos días con dolor), para no contarlos como hechos ese día.
+  const recordarZona = () => {
+    const g = R.st.dolio || {}, z = E.zonaDicha || [], hoy = R.today(); if (!z.length) return;
+    const e = Object.fromEntries(Object.entries(g.e || {}).sort().slice(-7)), ids = z.filter(x => x.startsWith('ejercicio:')).map(x => x.slice(10)); if (ids.length) e[hoy] = [...new Set([...(e[hoy] || []), ...ids])];
+    R.st.dolio = { d: hoy, z: [...new Set([...(g.d === hoy && Array.isArray(g.z) ? g.z : []), ...z])], e }; R.save();
+  };
   // V18: el cambio que venía junto con un dolor se confirmó: se completa la misma entrada, no se agrega otra.
   const completarDolor = (doc, x) => { const d = Object.assign({}, doc, x), i = doloresReg.findIndex(y => y.id === doc.id); if (i < 0) doloresReg.push(d); else doloresReg[i] = d; guardarSuelto(d, KEY_DOL); };
   function guardarSuelto(doc, key) {
@@ -247,6 +254,13 @@
     if (b && sc && sc.k === 'IA:' + ia.sesionId) Object.entries(sc.items || {}).forEach(([p, c]) => {
       const it = b.items[p - 1] && ses.items.find(x => x.id === b.items[p - 1][0]), x = /^\s*(\d+)\s*×/.exec(c.r || '');
       if (it && x && !it.hecho && !it.detenido && hoy[p] >= +x[1]) { it.hecho = true; it.hechoEn = new Date().toISOString(); }
+    });
+    // Vuelta G1: el ejercicio que dolió con el corte o más ese día no cuenta como hecho, tenga o no series marcadas, y sigue en el total. Vale el que estaba en ese puesto; el dolor ya quedó anotado aparte.
+    // Si se marcó en varios días, lo completado un día en que no dolió se conserva.
+    const puestos = b ? b.items.map(i => i[0]) : [], cam = sc && sc.k === 'IA:' + ia.sesionId && sc.items || {};
+    ses.items.forEach(it => {
+      const pos = puestos.indexOf(it.id) + 1, c = cam[pos], id = c ? c.a : it.id, tope = c ? parseInt(c.r, 10) || it.series : it.series, llenos = pos ? Object.keys(ia.hechas || {}).filter(d => ia.hechas[d][pos] >= tope) : [];
+      if (it.hecho && (consultados([R.today()]).includes(id) || llenos.length && llenos.every(d => consultados([d]).includes(id)))) { it.hecho = false; it.hechoEn = null; }
     });
     if (E.sesion && E.sesion.id === ses.id) E.sesion = ses;
     if (JSON.stringify(ses) !== antes) guardar(ses);
@@ -355,7 +369,7 @@
   }
 
   // Quita lo negado («no hay kettlebell ni barra Z, hay…», «sin banco») antes de buscar implementos.
-  const sinNegados = t => norm(M.quitarRoto(t)).replace(/\b(no hay|no tengo|no traje|sin|ni)\b[^,.;:]*?(?=[,.;:]|\bhay\b|\btengo\b|\bsolo\b|\bsalvo\b|\bexcepto\b|\bpero\b|\bquiero\b|$)/g, ' ');
+  const sinNegados = t => norm(M.quitarRoto(M.conExcepcion(t))).replace(/\b(no hay|no tengo|no traje|sin|ni)\b[^,.;:]*?(?=[,.;:]|\bhay\b|\btengo\b|\bsolo\b|\bsalvo\b|\bexcepto\b|\bpero\b|\bquiero\b|$)/g, ' ');
   function implLocal(t) {
     t = sinNegados(t);
     const mapa = { mat: /\bmat\b|colchoneta/, mancuernas: /mancuerna|pesas sueltas|dumbbell/, kettlebell: /kettlebell|\bkb\b/, barra_z: /barra z\b|barra con discos|\bdiscos\b/, banda: /banda|elastic|\bligas?\b|\bgomas?\b/, banco: /\bbanco|\bbanca\b/, barra_dominadas: /dominada/, cuerda: /cuerda/, silla: /silla/,
@@ -376,7 +390,7 @@
     return Object.keys(mapa).filter(k => mapa[k].test(texto[k] !== undefined ? texto[k] : t));
   }
   // Fuera de casa (o «solo»): lo que nombra reemplaza a lo confirmado.
-  const reemplaza = t => /\bsolo\b|estoy en|hotel|gimnasio|\bgym\b|parque|plaza|oficina|edificio|de viaje|fuera de casa|sali de casa|no tengo (la|mis|las)/.test(norm(t));
+  const reemplaza = t => /\bsolo\b|estoy en|hotel|gimnasio|\bgym\b|parque|plaza|oficina|edificio|de viaje|fuera de casa|sali de casa|no tengo (la|mis|las)/.test(norm(M.conExcepcion(t)));
   const volviCasa = t => {
     const n = norm(t);
     if (/\bno (estoy|ando|sigo)\b|sali de casa|fuera de casa|lejos de casa/.test(n) || implLocal(t).length || M.sinImplementos(t) === 'todo') return false; // «no estoy en casa…» no es volver
@@ -575,6 +589,21 @@
   const CORTE_DOLOR = 5;
   // ¿Alguno de los números del aviso llega al corte? Un decimal sube al entero siguiente, como en M.reglaDolor.
   const llegaAlCorte = en => [en.n, ...(en.mas || []).map(x => x.n)].some(n => typeof n === 'number' && Math.ceil(n) >= CORTE_DOLOR);
+  /* Vuelta G1 (26-12): lo que dolió con el corte o más no vuelve ese día. En el momento Hoy no cambia; esto lo miran las rutinas y los reemplazos que se pidan después (perfilHoy).
+     El ejercicio sale del registro (toda vía que anota «consultar»); lo demás que nombró la conversación (otros ejercicios y la zona) queda en st.dolio, por día y por perfil, y sobrevive a recargar. */
+  const consultados = fechas => [...new Set([...listaDe(KEY_DOL), ...doloresReg].filter(x => x.accion === 'consultar' && x.ejercicio && fechas.includes(x.fecha)).map(x => x.ejercicio).concat(fechas.flatMap(d => ((R.st.dolio || {}).e || {})[d] || [])))];
+  function dolioHoy() { const g = R.st.dolio; return [...consultados([R.today()]), ...(g && g.d === R.today() ? M.idsDeZonas(P, g.z) : [])]; }
+  // Lo que nombra un mensaje de dolor: los ejercicios de todo el mensaje, estén o no en Hoy («al hacer burpees me duele…»), y las zonas de la parte del dolor. Ni lo otro que pide ni lo que dice que no duele.
+  function zonasDichas(texto) {
+    const tr = M.tramoDolor(texto), lee = x => M.dolorDicho(P, x, R.circuito(), [...new Set(R.todos())], n => llegaAlCorte({ n })), ej = z => z.startsWith('ejercicio:');
+    return [...lee(texto).filter(ej), ...lee(tr ? tr.dolor : texto).filter(z => !ej(z))];
+  }
+  // Atiende un mensaje de dolor y recuerda la zona, también si la nombró en un mensaje y el número llegó en otro. No dice ni pregunta nada.
+  function conZona(texto, atiende) {
+    if (!dolorPend()) E.zonaDicha = null;
+    const dichas = [...new Set([...(E.zonaDicha || []), ...zonasDichas(texto)])]; E.zonaDicha = dichas.length ? dichas : null;
+    const t = atiende(); if (!dolorPend()) E.zonaDicha = null; return t;
+  }
   function entender(texto, sigue) {
     { const n = R.circuito().length; if (n > 1) texto = String(texto).replace(/\b(?:pen[uú]ltimo|antepen[uú]ltimo)\b/gi, m => ORD_N[n - (/^ante/i.test(m) ? 2 : 1)] || m); }   // V17-V2
     // V17-A: primero las señales de alarma. V17-F4: con la rutina en pausa, ningún texto la quita (solo el botón, con confirmación).
@@ -1205,7 +1234,7 @@
     let o = leeOrden(oido || texto, en);
     if (o.intencion === 'no_entendido' && oido && oido !== texto) o = leeOrden(texto, en);
     const nada = o.intencion === 'no_entendido' && !o.falta;   // con falta, el motor sí entendió: es un relato y pregunta si quiere cambiar algo ahora
-    if (en && en.tipo === 'cambio' && (nada || typeof en.n === 'number')) o = en.pc.orden || ordenDePedido(en.pc);   // con un dolor en el mismo mensaje, vale lo que ya separó entender
+    if (en && en.tipo === 'cambio' && (nada || typeof en.n === 'number')) o = en.pc.orden || conMusculo(ordenDePedido(en.pc), o);   // con un dolor en el mismo mensaje, vale lo que ya separó entender
     if (en && en.tipo === 'preguntar' && nada) o = { intencion: 'cambiar_ejercicios', cuales: { modo: 'ninguno', duda: 'rango' } };   // nombró un lugar que hoy no existe
     if (en && en.tipo === 'pauta') o = { intencion: 'volver_a_la_pauta' };
     let r = Object.assign({ origen: 'reglas' }, M.validarOrden(P, hoyActual(), o));
@@ -1215,6 +1244,8 @@
     }
     return r;
   }
+  // El pedido de antes solo conoce grupos anchos: si el motor leyó el músculo del destino («uno de dorsales»), se conserva.
+  const conMusculo = (o, leida) => { const p = leida && leida.intencion === 'cambiar_ejercicios' && leida.por; if (p && (p.musculos || []).length && !o.por.ejercicio) Object.assign(o.por, { musculos: p.musculos, grupos: p.grupos, criterio: '' }); return o; };
   // Un pedido de cambio de los de antes (entender o Claude), como orden.
   function ordenDePedido(pc) {
     const c = R.circuito(), pos = pc.posicion === 'ultimo' ? c.length : pc.posicion || c.indexOf(pc.actual) + 1, foco = [].concat(pc.foco || []);
@@ -1331,10 +1362,10 @@
   const esMas = o => o.cuales.posiciones.length > 1 || !!(o.rutina.minutos || o.rutina.grupos.length || o.rutina.ajuste || o.implementos.tengo.length || o.implementos.no_tengo.length || o.queda);
   function conTodo(texto, pc) {
     const o = leeOrden(texto), pos = R.circuito().indexOf(enPos(pc)) + 1, l = o.intencion === 'cambiar_ejercicios' && pos > 0 ? o.cuales.posiciones : [], q = o.por, x = q.excluye, foco = [].concat(pc.foco || []);
-    const dice = q.grupos.length || q.ejercicio || q.con_implemento || q.sin_implemento || q.criterio || q.opciones.length || x.grupos.length || x.implementos.length || x.ejercicios.length;
+    const dice = q.grupos.length || (q.musculos || []).length || q.ejercicio || q.con_implemento || q.sin_implemento || q.criterio || q.opciones.length || x.grupos.length || x.implementos.length || x.ejercicios.length;
     const pierde = !dice && (foco.length || pc.nuevo) && !esMas(Object.assign({}, o, { queda: false }));   // V18-3e: repitió el verbo («…cámbialo por core») y el motor no leyó el destino; entender sí
     const mas = l.length > 0 && (!l.includes(pos) || (esMas(o) && !pierde));   // «todos menos la plancha que me duele»: el que duele no es el que se cambia
-    const solo = !mas && l.includes(pos) && dice && (q.grupos.join() !== foco.join() || (q.ejercicio || '') !== (pc.nuevo || '') || q.con_implemento || q.sin_implemento || q.criterio || q.opciones.length || x.grupos.length || x.implementos.length || x.ejercicios.length);   // el mismo cambio, con lo que pc no sabe decir: «en vez de», «que no sea de», «con kettlebell», «más fácil»
+    const solo = !mas && l.includes(pos) && dice && (q.grupos.join() !== foco.join() || (q.musculos || []).length || (q.ejercicio || '') !== (pc.nuevo || '') || q.con_implemento || q.sin_implemento || q.criterio || q.opciones.length || x.grupos.length || x.implementos.length || x.ejercicios.length);   // el mismo cambio, con lo que pc no sabe decir: «en vez de», «que no sea de», «con kettlebell», «más fácil»
     return Object.assign({}, pc, mas ? { orden: o } : solo ? { orden: o, solo: true } : {}, !(mas && o.rutina.minutos) && intencion(texto).minutos ? { falta: true } : {});
   }
   // «No lo cambies», «mejor no», «déjalo»: el dolor se anota; el cambio, no.
@@ -1547,7 +1578,7 @@
       renderLog();
       const en = mostrar ? retomar(entender(texto, sigue), texto, abierta) : null;   // V07: con tolerancia a lo que entrega el reconocimiento de voz
       const repite = dolorPend() && !(en && en.retoma) && !(en && ['dolor', 'salida', 'duda', 'noDolor', 'alarma', 'pausa'].includes(en.tipo)); if (E.dolorPend && !dolorPend()) soltarDolor();
-      const V17 = { duda: () => hacerDuda(en, texto), alarma: () => hacerAlarma(en.cual, texto), pausa: () => recordarAlarma(en), esDolor: () => hacerEsDolor(en), noDolor: () => hacerNoDolor(en), salida: () => hacerSalida(en), dolor: () => hacerDolores(Object.assign({ zonas: zonasEn(norm(texto)) }, en)) };
+      const V17 = { duda: () => hacerDuda(en, texto), alarma: () => hacerAlarma(en.cual, texto), pausa: () => recordarAlarma(en), esDolor: () => conZona(texto, () => hacerEsDolor(en)), noDolor: () => hacerNoDolor(en), salida: () => conZona(texto, () => hacerSalida(en)), dolor: () => conZona(texto, () => hacerDolores(Object.assign({ zonas: zonasEn(norm(texto)) }, en))) };
       if (repite) { const t = repetirDolor(texto); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); decir(t); }
       else if (en && V17[en.tipo]) { const t = V17[en.tipo](); if (sample && !sinClaude) E.chat.push({ role: 'user', content: texto }, { role: 'assistant', content: t }); decir(t); if (trasDolor) { texto = trasDolor; trasDolor = null; mostrar = false; await atenderPedido(texto, '', sigue, entender(texto, true)); } }
       else if (mostrar) await atenderPedido(texto, oido, sigue, en);

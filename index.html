@@ -361,9 +361,9 @@ nav button.preg{position:relative}nav button.preg::after{content:"?";position:ab
   },true);
 })();
 </script>
-<script src="perfiles.js?v=24"></script>
-<script src="fichas.js?v=24"></script>
-<script src="pool.js?v=24"></script>
+<script src="perfiles.js?v=25"></script>
+<script src="fichas.js?v=25"></script>
+<script src="pool.js?v=25"></script>
 <script>
 {
 /* ---------- EJERCICIOS ---------- */
@@ -920,7 +920,7 @@ document.addEventListener('click',e=>{
   if(e.target.id==='rotDes'){const ia=dejada();if(ia&&!st.ia){st.ia=ia;delete st.dejada;save();renderHoy();window.scrollTo(0,0);document.dispatchEvent(new CustomEvent('iarnold:rotacion-deshecha'))}return}
   if(e.target.id==='undoHoy'){if(undo()){renderHoy();window.scrollTo(0,0)}return}
   if(e.target.id==='undo'){if(undo())setTimeout(()=>{renderPlan();document.getElementById('resetMsg').textContent='Listo, se deshizo la última sesión.'});return}   // V17-F: el registro se escribe un instante después; antes Plan mostraba lo viejo
-  if(e.target.id==='reset'){const b=e.target;if(b.dataset.c){st={start:today(),idx:0,log:[],rounds:{},fuera:st.fuera,alarma:st.alarma,...(st.pend?{pend:st.pend}:{}),...(st.zonas?{zonas:st.zonas}:{})};save();renderPlan();document.getElementById('resetMsg').textContent='Plan reiniciado. Hoy es tu semana 1.'}else{b.dataset.c='1';b.textContent='Toca de nuevo para confirmar (borra el historial)';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Reiniciar el plan desde la semana 1'}},4000)}return}
+  if(e.target.id==='reset'){const b=e.target;if(b.dataset.c){st={start:today(),idx:0,log:[],rounds:{},fuera:st.fuera,alarma:st.alarma,...(st.pend?{pend:st.pend}:{}),...(st.zonas?{zonas:st.zonas}:{}),...(st.dolio?{dolio:st.dolio}:{})};save();renderPlan();document.getElementById('resetMsg').textContent='Plan reiniciado. Hoy es tu semana 1.'}else{b.dataset.c='1';b.textContent='Toca de nuevo para confirmar (borra el historial)';setTimeout(()=>{if(b.isConnected){delete b.dataset.c;b.textContent='Reiniciar el plan desde la semana 1'}},4000)}return}
 });
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'){closeEx();return}
@@ -955,8 +955,8 @@ window.RUTINA={EX,save,renderHoy,show,openEx,phase,today,row,esc,get st(){return
   almacen,perfil:pfA,vistas:VIS,claveDe,perfilMotor:perfilM,abrirHoja,closeEx,tomarCodigo,get codigoPend(){const c=codigoPend;codigoPend=null;return c}};   // V17-B
 }
 </script>
-<script src="motor.js?v=24"></script>
-<script src="voz.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="motor.js?v=25"></script>
+<script src="voz.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>

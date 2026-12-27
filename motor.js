@@ -1046,6 +1046,7 @@
 
   /* Lo que llega (de un modelo o de las reglas) es dato no confiable: se valida campo por campo. Nunca lanza.
      Devuelve {orden, faltas: [campo], descartes: [{campo, valor}]}. La orden siempre trae todos los campos. */
+  const conM = p => !!(p.musculos && p.musculos.length);
   function validarOrden(pool, hoy, cruda) {
     const o = ordenVacia(), faltas = [], descartes = [];
     const fuera = (campo, valor) => { let v; try { v = typeof valor === 'string' ? valor.slice(0, 80) : JSON.parse(JSON.stringify(valor === undefined ? null : valor)); } catch (e) { v = null; } descartes.push({ campo, valor: v }); };
@@ -1085,7 +1086,8 @@
       o.por.opciones = varios('por.opciones', p.opciones, esId);
       if (!vacio(p.excluye) && (typeof p.excluye !== 'object' || Array.isArray(p.excluye))) fuera('por.excluye', p.excluye);
       const x = objeto(p.excluye); o.por.excluye = { grupos: varios('por.excluye.grupos', x.grupos, f => esFoco(f) && f !== 'cuerpo_completo'), implementos: varios('por.excluye.implementos', x.implementos, esImpl), ejercicios: varios('por.excluye.ejercicios', x.ejercicios, esId, ids.size) };   // hasta todos los del pool: cortar la lista dejaría pasar uno que no quiere
-      const destino = o.por.grupos.length || o.por.con_implemento || o.por.sin_implemento || o.por.criterio || o.por.ejercicio;
+      const ms = varios('por.musculos', p.musculos, y => !!MUSC[y]); if (ms.length) o.por.musculos = ms;   // vuelta G1: solo existe si nombró un músculo puntual
+      const destino = conM(o.por) || o.por.grupos.length || o.por.con_implemento || o.por.sin_implemento || o.por.criterio || o.por.ejercicio;
       o.falta = typeof cruda.falta === 'string' ? cruda.falta.trim().slice(0, 500) : ''; o.entendi = typeof cruda.entendi === 'string' ? cruda.entendi.trim().slice(0, 500) : '';
       // Pidió algo que no existe, o quien interpretó dice que falta un dato y no hay destino: se pregunta por cuál cambiarlo.
       o.por.cortado = !destino && (si(p.cortado) || o.por.opciones.length > 0 || (cambia && (nD() > d0 || !!o.falta)));
@@ -1133,11 +1135,105 @@
 
   /* Varios cambios en un lote. pedido = {posiciones, foco, con, sin, criterio, ejercicio, zonas, evitar}. No escribe nada.
      Devuelve {items: [{pos, de, a}], faltan: [{pos, de, motivo}]}: lo que se puede, y por qué no lo demás. */
+  /* ---------- Vuelta G1 (26-12): el músculo puntual ----------
+     El pool agrupa por zonas anchas (espalda, brazos, piernas); quien nombra un músculo quiere ESE músculo. Qué músculos trabaja cada ejercicio está en el campo «m» de su ficha: la app las entrega con usarFichas(). Sin fichas, el motor decide como siempre, por grupo.
+     [id, cómo se muestra, cómo lo dice la gente, cómo aparece en una ficha (se compara cada parte entera de «m», no una palabra suelta), grupos anchos que lo contienen]. Es anatomía general: incluye músculos que el pool no trabaja. */
+  const MUSCULOS = [
+    ['isquiotibiales', 'isquiotibiales', '(?:isquio ?tibial(?:es)?|isquios?|isquiosurales|(?:biceps )?femoral(?:es)?|semitendinosos?|semimembranosos?|(?:parte (?:de atras|trasera|posterior)|atras|posterior(?:es)?) (?:del?|de los?|de las?) (?:muslos?|piernas?))', 'isquiotibiales', ['piernas', 'brazos']],
+    ['pantorrillas', 'pantorrillas', '(?:pantorr?illas?|pantos|gemelos?|soleos?|gastrocnemios?|triceps sural|chamorros?)', 'pantorrillas', ['piernas', 'brazos']],
+    ['tibial', 'tibial anterior', '(?:tibial(?:es)?(?: anterior(?:es)?)?|canillas?|espinillas?)', 'tibial anterior', ['piernas']],
+    ['peroneos', 'peroneos', 'peroneos?', 'peroneos', ['piernas']],
+    ['aductores', 'aductores', '(?:aductor(?:es)?|(?:cara|parte) (?:interna|interior|de adentro) (?:del?|de los?|de las?) (?:muslos?|piernas?)|(?:muslos?|piernas?) por dentro|entrepiernas?)', 'aductores', ['piernas']],
+    ['gluteo_medio', 'glúteo medio', '(?:gluteos? medios?|abductor(?:es)?|(?:cara|parte) (?:externa|lateral|de afuera) (?:de la|de las|del?|de los) (?:caderas?|gluteos?))', 'gluteo medio', ['gluteos', 'piernas']],
+    ['gluteo_mayor', 'glúteo mayor', 'gluteos? mayor(?:es)?', 'gluteos?(?: mayor)?', ['gluteos']],
+    ['gluteo_menor', 'glúteo menor', 'gluteos? menor(?:es)?', 'gluteo menor', ['gluteos']],
+    ['cuadriceps', 'cuádriceps', '(?:cua?driceps?|cuads?|cuadris?|vastos? (?:intern|extern|lateral|medial)\\w*|(?:parte (?:de adelante|delantera|anterior)) (?:del?|de los?|de las?) (?:muslos?|piernas?))', 'cuadriceps', ['piernas']],
+    ['psoas', 'flexores de cadera', '(?:flexor(?:es)? de (?:la |las )?caderas?|psoas(?: iliaco)?|psoasiliaco|iliopsoas)', 'flexores de cadera', ['piernas']],
+    ['espalda_baja', 'espalda baja', '(?:espalda baja|(?:zona|parte|region) baja de (?:la|mi) espalda|zona lumbar|lumbar(?:es)?|erector(?:es)? (?:espinal(?:es)?|de (?:la )?(?:columna|espalda))|paravertebrales|multifidos?)', 'espalda baja', ['espalda']],
+    ['espalda_media', 'espalda media', '(?:espalda media|(?:zona|parte|region) (?:media|del medio) de (?:la|mi) espalda|medio de la espalda|romboides?)', 'espalda media|parte media de la espalda', ['espalda']],
+    ['espalda_alta', 'espalda alta', '(?:espalda alta|(?:zona|parte|region) (?:alta|de arriba) de (?:la|mi) espalda)', 'espalda alta', ['espalda']],
+    ['dorsales', 'dorsales', '(?:dorsal(?:es)?(?: anchos?| mayor(?:es)?)?|(?:los |mis )?lats|las alas)', 'dorsal(?:es)?(?: ancho)?', ['espalda']],
+    ['trapecio', 'trapecio', '(?:trapecios?(?: superior(?:es)?)?|trapes?)', 'trapecio(?: superior)?', ['espalda']],
+    ['trapecio_bajo', 'trapecio inferior', 'trapecios? (?:inferior(?:es)?|bajos?|medios?)', 'trapecio (?:inferior|medio)', ['espalda']],
+    ['serrato', 'serrato', 'serratos?(?: (?:anterior|mayor)(?:es)?)?', 'serrato(?: anterior)?', []],
+    ['manguito', 'manguito rotador', '(?:manguitos? (?:rotador(?:es)?|de los rotadores|del hombro)|rotador(?:es)? (?:extern\\w+ )?(?:del|de) (?:el |los )?hombros?|infraespinosos?|supraespinosos?|subescapular(?:es)?|redondo menor)', 'manguito rotador', ['hombros']],
+    ['deltoides_posterior', 'hombro posterior', '(?:(?:deltoides?|hombros?) (?:posterior(?:es)?|traser[oa]s?|de atras)|(?:parte|zona|cabeza) (?:de atras|trasera|posterior) (?:del?|de los?|de mis) (?:hombros?|deltoides?))', 'hombros? posterior|hombros? parte de atras|deltoides posterior', ['hombros']],
+    ['deltoides_lateral', 'hombro lateral', '(?:(?:deltoides?|hombros?) (?:lateral(?:es)?|medi[oa]s?|del medio)|(?:parte|zona|cabeza) (?:lateral|media|del medio|del lado) (?:del?|de los?|de mis) (?:hombros?|deltoides?))', 'hombros? (?:deltoides medio|parte lateral|lateral)|deltoides (?:medio|lateral)', ['hombros']],
+    ['deltoides_anterior', 'hombro anterior', '(?:(?:deltoides?|hombros?) (?:anterior(?:es)?|delanter[oa]s?|frontal(?:es)?|de adelante)|(?:parte|zona|cabeza) (?:de adelante|delantera|anterior|frontal) (?:del?|de los?|de mis) (?:hombros?|deltoides?))', 'hombros? (?:parte delantera|anterior)|deltoides anterior', ['hombros']],
+    ['deltoides', 'deltoides', '(?:deltoides?|deltos)', 'hombros?(?: (?:posterior|deltoides medio|parte (?:de atras|lateral|delantera)))?', ['hombros']],
+    ['pecho_alto', 'pecho alto', '(?:(?:pecho|pectoral(?:es)?) (?:alto|superior(?:es)?|de arriba|clavicular)|(?:parte|zona) (?:alta|superior|de arriba) (?:del?|de los) (?:pecho|pectoral(?:es)?))', 'pecho alto', ['pecho']],
+    ['pecho_bajo', 'pecho bajo', '(?:(?:pecho|pectoral(?:es)?) (?:bajo|inferior(?:es)?|de abajo)|(?:parte|zona) (?:baja|inferior|de abajo) (?:del?|de los) (?:pecho|pectoral(?:es)?))', 'pecho bajo', ['pecho']],
+    ['antebrazos', 'antebrazos', '(?:ante ?brazos?|braquio ?rradial(?:es)?|flexor(?:es)? de (?:la |las )?munecas?|extensor(?:es)? de (?:la |las )?munecas?)', 'antebrazos?', ['brazos']],
+    ['braquial', 'braquial', 'braquial(?:es)?(?: anterior(?:es)?)?', 'braquial', ['brazos']],
+    ['triceps', 'tríceps', '(?:triceps?|tri ceps|tris)', 'triceps(?: porcion larga)?', ['brazos']],
+    ['biceps', 'bíceps', '(?:biceps?|bi ceps|bis|conejos?)', 'biceps', ['brazos']],
+    ['oblicuos', 'oblicuos', '(?:ob?licuos?|(?:costados?|lados?|laterales) del? (?:abdomen|la cintura|la guata|core|tronco))', 'oblicuos|core oblicuos', ['core']],
+    ['transverso', 'abdomen profundo', '(?:transversos?(?: (?:del abdomen|abdominal(?:es)?))?|abdomen profundo)', 'abdomen profundo', ['core']],
+    ['cuello', 'cuello', '(?:cuellos?|cervicales|esternocleidomastoideos?)', 'cuello', []],
+    ['suelo_pelvico', 'suelo pélvico', '(?:suelo|piso) pelvico', 'suelo pelvico', []]
+  ];
+  const MUSC = Object.fromEntries(MUSCULOS.map(([id, nombre, dice, ficha, de]) => [id, { nombre, dice: r('\\b' + dice + '\\b', 'g'), ficha: r('^(?:' + ficha + ')$'), de }]));
+  let FICHA_M = null;
+  // La app entrega las fichas ({id: {m: 'Dorsales, espalda media y bíceps'}}). null las quita.
+  function usarFichas(f) { FICHA_M = f && typeof f === 'object' && Object.keys(f).some(k => f[k] && typeof f[k].m === 'string') ? f : null; }
+  // Las partes de «m»: la primera es la que más trabaja. El paréntesis va con su músculo: «Hombros (parte de atrás)».
+  const partesM = id => { const m = FICHA_M && FICHA_M[id] && FICHA_M[id].m; return typeof m === 'string' ? sinTildes(m).split(/,| y | e (?=i)/).map(x => { const a = x.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(), b = x.replace(/\([^)]*\)?/g, ' ').replace(/\s+/g, ' ').trim(); return a === b ? [a] : [a, b]; }) : []; };
+  // En qué lugar de la ficha está el músculo: 0 es el principal; -1, no lo trabaja.
+  const lugarM = (id, ms) => { const l = partesM(id).findIndex(xs => ms.some(m => xs.some(x => MUSC[m].ficha.test(x)))); return l; };
+  const nomMusc = ms => yLista(ms.map(m => MUSC[m].nombre));
+  // Músculos puntuales que nombra un texto sin tildes. resto: el texto sin ellos, para leer aparte los grupos anchos.
+  function musculosEn(t) {
+    const ids = [], negados = []; let resto = String(t || ''); if (!FICHA_M) return { ids, negados, resto };
+    MUSCULOS.forEach(([id]) => { if (id === 'deltoides' && ids.concat(negados).some(x => /^deltoides_/.test(x))) return; if (id === 'trapecio' && MUSC.trapecio_bajo.dice.test(resto)) { MUSC.trapecio_bajo.dice.lastIndex = 0; return; } MUSC[id].dice.lastIndex = 0;
+      resto = resto.replace(MUSC[id].dice, (m, ...x) => { const antes = String(x[x.length - 1]).slice(0, x[x.length - 2]); (/\b(?:sin|que no|no|nada de|menos|ni)(?: \w+){0,3} $/.test(antes) ? negados : ids).push(id); return ' '; }); });
+    return { ids: unicos(ids).filter(x => !negados.includes(x)), negados: unicos(negados), resto };
+  }
+  /* La zona del cuerpo que duele (con el corte o más), para recordarla ese día. No hay aquí ninguna tabla de zonas: la única es ZONAS, que hoy trae solo el hombro.
+     Lo demás se recuerda («grupo:espalda», «otra:rodilla») y no deja fuera nada: qué ejercicio carga esa zona lo define el profesional. texto: solo la parte del dolor, sin los nombres de ejercicios. */
+  function zonasDolor(texto) {
+    const t = ' ' + sinTildes(texto).replace(/[^a-z0-9ñ ]/g, ' ').replace(/\bdeltoides?\b/g, 'hombro').replace(/\s+/g, ' ') + ' ';
+    const z = intencionLocal('en' + t).foco.filter(g => g !== 'cuerpo_completo' && g !== 'cardio').map(g => g === 'hombros' ? 'hombro' : 'grupo:' + g);
+    (t.match(r('\\b' + CUERPO + '\\b', 'g')) || []).forEach(p => { if (!intencionLocal(p).foco.length) z.push('otra:' + p); });
+    return unicos(z);
+  }
+  /* Todo lo que la persona nombró en la parte del dolor: los ejercicios («ejercicio:pushup»), por su nombre o por su lugar, estén o no en Hoy, y las zonas. Un nombre que calza con varios vale por el de Hoy; si no hay ninguno en Hoy, por todos.
+     No cuenta lo que dice que no duele («el hombro no»), lo que pide («mejor hombros», «cámbialo por…») ni lo que trae su propio número bajo el corte. alto(n): si el número llega al corte. */
+  function dolorDicho(pool, texto, circuito, todos, alto) {
+    let t = ' ' + sinTildes(texto).replace(/[¿?¡!"“”«»()]/g, ' ').replace(/(\d),(?=\d)/g, '$1.').replace(/[,;:]|\.(?!\d)/g, ' , ').replace(/\s+/g, ' ').trim() + ' '; const dichos = [], cuerpo = r('^' + CUERPO + '$');
+    nombresEn(pool, t, todos, true).filter(x => { const d = t.slice(x.i, x.fin).trim(); return !cuerpo.test(d) && !/^mejor\b(?! estir)/.test(d); }).reverse().forEach(x => { const h = x.ids.filter(id => todos.includes(id)); dichos.push(h.length ? h : x.ids); t = t.slice(0, x.i) + 'nej' + (dichos.length - 1) + 'x' + t.slice(x.fin); });
+    const lugar = n => { const id = circuito[n - 1]; if (!id) return null; dichos.push([id]); return 'nej' + (dichos.length - 1) + 'x'; };
+    t = t.replace(r('\\b(?:ejercicio )?(' + ORDINAL + ')\\b(?! (?:set|dia|round|intento|serie|ronda|vuelta))(?: ejercicio\\b)?', 'g'), (m, o) => lugar(nOrd(o, circuito.length)) || m).replace(/\b(?:ejercicio|numero) (?:numero )?([1-9])\b/g, (m, n) => lugar(+n) || m);
+    const OBJ = '(?:nej\\d+x|' + CUERPO + ')', ART = '(?:(?:el|la|los|las|mi|mis|al|del) )?', DUEL = '(?:duel\\w+|dol[ie]\\w+|molest\\w+|dolor\\w*|problemas?|molestias?)';
+    // Lo que pide no duele, salvo «cambia el primero que me duele».
+    t = t.replace(r('\\b(?:' + CAMB + '|' + SACA + ') (?=(?:' + ART + '(?:' + OBJ + '|y|,) )+que (?:ya |tambien )?(?:me|se me) )', 'g'), ' ').replace(r('\\b(?:' + CAMB + '|' + SACA + '|' + PIDE + '|' + SUMA + '|por (?:un|una|uno|otro|otra|algo|nej\\d+x)|mejor|arma\\w*|prepara\\w*|hagamos)\\b(?:(?! (?:,|me|que me|en vez del?|en lugar del?|se me|porque|pero|ya que|tengo|siento) ).)*', 'g'), ' ');
+    t = t.replace(r('\\b(?:no|ni|tampoco|nunca)(?: (?:me|se|es|en|con|ya|tengo|siento|hay|ningun))*(?: ' + DUEL + ')?(?: (?:en|con|de|es))? ' + ART + OBJ, 'g'), ' ').replace(r(ART + OBJ + '(?: (?:izquierd[oa]|derech[oa]|esta|estan|va|van|anda|andan|lo|la|los|las|tengo|siento|con|me|que|muy|super|todo|sale|salen))*(?: ,)? (?:no|tampoco|bien|ok|perfect[oa]s?|impecable|nada)(?= (?:,|y|pero|me|$)|$| ' + DUEL + ')', 'g'), ' ');
+    const cl = t.split(/ , | (?=(?:y|e|pero|aunque|sino|mientras|ni) )/).map(x => ({ x: ' ' + x + ' ', n: numeroDolor('me duele ' + x.replace(/nej\d+x/g, ' '), { circuito: circuito.length }) }));
+    cl.forEach((c, i) => { if (c.n !== null) return; const d = cl.slice(i + 1).find(y => y.n !== null), a = cl.slice(0, i).reverse().find(y => y.n !== null); c.v = d ? d.n : a ? a.n : null; });
+    const vale = cl.filter(c => { const n = c.n !== null ? c.n : c.v; return n === null || alto(n); }).map(c => c.x).join(' ');
+    return unicos([...[...vale.matchAll(/nej(\d+)x/g)].flatMap(m => dichos[+m[1]].map(id => 'ejercicio:' + id)), ...zonasDolor(vale.replace(/nej\d+x/g, ' '))]);
+  }
+  // Los ejercicios del pool que el código ya asocia a esas zonas: solo lo que está en ZONAS (hoy, el hombro).
+  const idsDeZonas = (pool, zonas) => { const zs = (Array.isArray(zonas) ? zonas : []).filter(z => typeof z === 'string'); return pool.EJERCICIOS.filter(e => zs.some(z => cargaZona(e, z))).map(e => e.id); };
+  const poolTrabaja = (pool, ms) => pool.EJERCICIOS.some(e => e.bloque === 'pri' && lugarM(e.id, ms) >= 0);
+  /* EL ÚNICO PUNTO donde un músculo pedido se queda sin ejercicio. enPool false: ningún ejercicio principal del pool entero lo trabaja; true: el pool lo tiene, pero no con lo que hoy se puede. Hoy los dos dicen lo mismo. */
+  function sinMusculo(ms, enPool, motivo) {
+    const de = 'de ' + nomMusc(ms);
+    return enPool ? motivo.replace(/\bde cuerpo completo\b/, () => de) : 'No tengo en el pool un ejercicio ' + de + ' que use lo que tienes y que no esté ya hoy.';
+  }
+  // Un puesto, por el músculo que nombró: primero donde ese músculo es el principal, después donde acompaña. Si además nombró un grupo ancho, también vale el grupo. Nunca un vecino.
+  function porMusculo(pool, perfil, confirmados, h, x, ms) {
+    const grupos = x.foco || [], max = Math.max(0, ...pool.EJERCICIOS.map(e => partesM(e.id).length)); let ult = null;
+    for (let k = 0; k < max; k++) {
+      const no = pool.EJERCICIOS.filter(e => { const l = lugarM(e.id, ms); return !(l >= 0 && l <= k) && !(k === max - 1 && grupos.length && tocaFoco(e, grupos)); }).map(e => e.id);
+      ult = reemplazar(pool, perfil, confirmados, h, Object.assign({}, x, { foco: ['cuerpo_completo'], evitar: x.evitar.concat(no) })); if (ult.ok) return ult;
+    }
+    const enPool = poolTrabaja(pool, ms); return Object.assign({}, ult || { ok: false }, { ok: false, motivo: sinMusculo(ms, enPool, ult ? ult.motivo : ''), musculoFuera: !enPool });
+  }
   function reemplazarVarios(pool, perfil, confirmados, hoy, pedido) {
-    const h = hoySano(hoy), p = objeto(pedido), items = [], faltan = [], evitar = Array.isArray(p.evitar) ? p.evitar.slice() : [];
+    const h = hoySano(hoy), p = objeto(pedido), items = [], faltan = [], evitar = Array.isArray(p.evitar) ? p.evitar.slice() : [], ms = FICHA_M && !p.ejercicio && Array.isArray(p.musculos) ? p.musculos.filter(m => MUSC[m]) : [];
     unicos((Array.isArray(p.posiciones) ? p.posiciones : []).filter(Number.isInteger)).sort((a, b) => a - b).forEach(pos => {
-      const r = reemplazar(pool, perfil, confirmados, h, { posicion: pos, foco: p.foco, con: p.con, sin: p.sin, criterio: p.criterio, nuevo: p.ejercicio, zonas: p.zonas, evitar });
-      if (r.ok) { items.push({ pos: r.pos, de: r.de, a: r.a }); evitar.push(r.a); } else faltan.push({ pos, de: h.circuito[pos - 1] || null, motivo: r.motivo });
+      const x = { posicion: pos, foco: p.foco, con: p.con, sin: p.sin, criterio: p.criterio, nuevo: p.ejercicio, zonas: p.zonas, evitar }, r = ms.length ? porMusculo(pool, perfil, confirmados, h, x, ms) : reemplazar(pool, perfil, confirmados, h, x); if (!r.ok && r.motivo) r.motivo = r.motivo.replace(/( que no cargue .+?,)?,? use lo que tienes y no esté ya hoy\./, '$1 que use lo que tienes y que no esté ya hoy.');
+      if (r.ok) { items.push({ pos: r.pos, de: r.de, a: r.a }); evitar.push(r.a); } else faltan.push(Object.assign({ pos, de: h.circuito[pos - 1] || null, motivo: r.motivo }, r.musculoFuera ? { musculoFuera: true } : {}));
     });
     return { items, faltan };
   }
@@ -1498,13 +1594,13 @@
   // Suma lo excluido a un destino. Si chocan, o si solo dijo qué grupo no quiere, no hay destino: se pregunta.
   function conExclusion(pool, por, ex, nada) {
     const p = Object.assign(ordenVacia().por, por), ix = porId(pool), x = p.excluye = juntaEx(p.excluye, ex); if (!hayExcluido(x) && !nada) return p;
-    const n0 = p.grupos.length, corta = () => Object.assign(p, { grupos: [], con_implemento: '', sin_implemento: '', criterio: '', ejercicio: '', cortado: true });
+    const n0 = p.grupos.length, corta = () => Object.assign(p, { grupos: [], con_implemento: '', sin_implemento: '', criterio: '', ejercicio: '', cortado: true }, p.musculos ? { musculos: [] } : {});
     p.grupos = p.grupos.filter(g => !x.grupos.includes(g)); p.opciones = p.opciones.filter(id => !excluido(ix[id], x));
-    if ((n0 && !p.grupos.length) || (p.con_implemento && x.implementos.includes(p.con_implemento)) || (p.ejercicio && excluido(ix[p.ejercicio], x))) return corta();
+    if ((n0 && !p.grupos.length && !conM(p)) || (p.con_implemento && x.implementos.includes(p.con_implemento)) || (p.ejercicio && excluido(ix[p.ejercicio], x))) return corta();
     if (p.cortado) return p;
     if (nada && !p.con_implemento && !p.ejercicio) p.con_implemento = 'peso_corporal';
     if (!p.sin_implemento && !p.con_implemento && !p.ejercicio) p.sin_implemento = x.implementos.find(i => i !== 'peso_corporal') || '';
-    if (!p.grupos.length && !p.con_implemento && !p.ejercicio && !/^mas_/.test(p.criterio) && (x.grupos.length || (x.ejercicios.length && !p.criterio) || (x.implementos.length && !p.sin_implemento))) return corta();
+    if (!p.grupos.length && !conM(p) && !p.con_implemento && !p.ejercicio && !/^mas_/.test(p.criterio) && (x.grupos.length || (x.ejercicios.length && !p.criterio) || (x.implementos.length && !p.sin_implemento))) return corta();
     return p;
   }
 
@@ -1556,9 +1652,10 @@
       if (f && d) raro = true; else p.criterio = f ? 'mas_facil' : d ? 'mas_dificil' : PARECIDO.test(g) ? 'parecido' : '';
       // Un grupo negado («que no sea de piernas») no cabe en la orden: se pregunta.
       const neg = r('\\b(?:sin|que no|no|nada de|menos|ni)(?: \\w+){0,3} ' + GRUPO + '\\b', 'g'), gs = g.replace(neg, () => { raro = true; return ' '; });
-      p.grupos = intencionLocal(gs.replace(/\bcore\b/g, ' core ')).foco;
+      const mu = musculosEn(gs); if (mu.negados.length) raro = true; if (mu.ids.length) p.musculos = mu.ids;
+      p.grupos = intencionLocal(mu.resto.replace(/\bcore\b/g, ' core ')).foco.filter(x => !mu.ids.some(m => MUSC[m].de.includes(x)));   // «espalda, los dorsales»: manda el músculo
     }
-    const hay = !!(p.grupos.length || p.con_implemento || p.sin_implemento || p.criterio || p.ejercicio);
+    const hay = !!(conM(p) || p.grupos.length || p.con_implemento || p.sin_implemento || p.criterio || p.ejercicio);
     // «por otro de», «por uno con»: la frase quedó en el aire.
     const cuelga = /(?:^| )(?:de|del|con|sin|por|para|que|un|una|el|la|los|las|mas|al|sea|menos|o)$/.test(dicho.trim());
     const nada = !dicho.replace(HUECO, ' ').replace(/[ ,]+/g, ''), cortado = !!p.opciones.length || raro || (!hay && !zonas.length && (cuelga || !DA_LO_MISMO.test(dicho)));
@@ -1569,7 +1666,7 @@
 
   /* ---------- Productor 1: reglas locales ---------- */
   const PRON = '(?:me|nos|se)?(?:l[oae]s?)?';
-  const CAMB = '(?:(?:inter)?cambi(?:a|ar|as|e|es|emos|aria|arias)|re?emplaz(?:a|ar|as)|re?emplac(?:e|es|emos)|su(?:b|bs)?stitu(?:ye|yes|ir|ya|yas|yamos))' + PRON, SACA = '(?:sac(?:a|ar|as)|saqu(?:e|es|emos)|quit(?:a|ar|as|e|es|emos)|elimina|eliminar)' + PRON;
+  const CAMB = '(?:(?:inter)?cambi(?:a|ar|as|e|es|emos|aria|arias)|re?emplaz(?:a|ar|as)|re?emplac(?:e|es|emos)|su(?:b|bs)?stitu(?:ye|yes|ir|ya|yas|yamos))' + PRON, SACA = '(?:sac(?:a|ar|as)|saqu(?:e|es|emos)|quit(?:a|ar|as|e|es|emos)|elimina|eliminar|bota|botar)' + PRON;
   const PIDE = '(?:dame|deme|danos|pon|ponme|pone|poneme|ponle|ponga|pongamos|coloca|colocame|pasame|buscame|busca|sugiereme|recomiendame|quiero|quisiera|queria|necesito|prefiero|preferiria|hazme|haz|hagamos|probemos|me gustaria)', SUMA = '(?:agrega|agregame|mete|meteme)';
   const V_CAMBIA = r('\\b(?:' + CAMB + '|' + SACA + ')\\b'), V_PIDE = r('\\b' + PIDE + '\\b|\\bmejor(?= (?:un|uno|una|otr[oa]|algo)\\b)');
   const PEGA = new Set('que me quiero quisiera queria necesito prefiero preferiria puedes podrias puede podria podrian podemos podriamos puedo gustaria no nunca tampoco a de para por y e si tambien hay vamos se mejor ganas favor lo la los las te hoy ahora como hacer quieres acabo deberia deberias he ha habia ya tengo quien cuando donde ni'.split(' '));
@@ -1603,7 +1700,7 @@
   const RETOMA = [/\b(?:haz(?:me)?l[oa]s?|hagamosl[oa]s?|hagal[oa]s?|(?:lo|la|los|las) haces|(?:quiero|quisiera|necesito|puedes|podrias|puede|hay que|vuelve a|volver a|vamos a)(?: (?:que|me|a|volver))* (?:hacer|repetir)(?:me)?l[oa]s?)(?= ?(?:,|$)| (?:hoy|ahora|de nuevo|nuevamente|otra vez|por favor|igual|tambien|ya|con|y|altiro|al tiro)\b)/,
     /\b(?:repitel[oa]s?|repitamosl[oa]s?|repitemel[oa]s?|repite|repitamos)\b/, /\blo mismo (?:para )?(?:hoy|ahora|por favor)\b/, /\b(?:quiero|quisiera|dame|hazme|haz|hagamos|pon|ponme|necesito|hacer|hoy|ahora|repite) lo mismo\b(?! que)/, /(?:^|,|\by) ?(?:(?:otra vez|de nuevo) )?lo mismo(?: (?:otra vez|de nuevo))? ?(?:,|$)/, /\bahora si(?= ?(?:,|$)| (?:hazlo|quiero|por favor)\b)/];
   const retoma = t => RETOMA.some(x => { const m = x.exec(t); return !!m && !/\b(?:no|nunca|ni|tampoco)(?: (?:me|te|lo|la|quiero|hay|que|necesito|hagas|vayas|a))* $/.test(t.slice(0, m.index)); });
-  const PREGUNTA_INI = /^(?:(?:oye|hola|y|a ver|iarnold|disculpa|una pregunta|dime|sabes|pero) )*(?:(?:para|por|de|en|con|a) (?:que|cual|cuales|cuanto|cuantos|cuantas|quien)|que(?! (?:usen?|tengan?|trabajen?|cueste|tal|buen[oa]?|bacan|rico|lind[oa]|dure|quede|sea|sean|me (?:cambi|pon|de)|este|el|la|los|las|no|se quede)\b)|cuant[oa]s?|cual(?:es)?|como(?! (?:un|una|el|la|ayer)\b)|cuando(?= (?:me|te|se|es|toca|termino|puedo|tengo|hay))|donde|quien(?:es)?|es (?:bueno|malo|normal|mejor|necesario|obligatorio|lo mismo)|sirve|tengo que(?! (?:irme|salir|terminar|parar|cortar|acabar|volver|llegar)\b)|deberia|conviene|se puede saber|falta mucho|me falta mucho|queda mucho)\b/;
+  const PREGUNTA_INI = /^(?:(?:oye|hola|y|a ver|iarnold|disculpa|una pregunta|dime|sabes|pero) )*(?:(?:para|por|de|en|con|a) (?:que|cual|cuales|cuanto|cuantos|cuantas|quien)|que(?! (?:usen?|tengan?|trabajen?|cueste|tal|buen[oa]?|bacan|rico|lind[oa]|dure|quede|sea|sean|me (?:cambi|pon|de)|este|el|la|los|las|no|se quede)\b)|cuant[oa]s?|cual(?:es)?|como(?! (?:un|una|el|la|ayer|tod[oa]s?|siempre|cada|de costumbre)\b)|cuando(?= (?:me|te|se|es|toca|termino|puedo|tengo|hay))|donde|quien(?:es)?|es (?:bueno|malo|normal|mejor|necesario|obligatorio|lo mismo)|sirve|tengo que(?! (?:irme|salir|terminar|parar|cortar|acabar|volver|llegar)\b)|deberia|conviene|se puede saber|falta mucho|me falta mucho|queda mucho)\b/;
   // «Cuánto me falta» es de la sesión de hoy, salvo que mida otra cosa.
   const OTRA_MEDIDA = /\b(?:pesos?|kilos?|kg|cargas?|semanas?|mes(?:es)?|dias?|anos?|plan(?:es)?|programa|tratamiento|sesiones|rutinas|metas?|objetivos?|calorias|nivel|implementos?|descansos?|descansar|pausa|racha|entrenando|tiempo llevo|bajar|subir|cumpleanos|lesion|alta)\b/;
   // Lo que sigue a «cambia el segundo» es destino solo con estas palabras: «que trabaja pecho» describe al que sale; «que trabaje pecho», al que entra.
@@ -1670,7 +1767,7 @@
   const NPI = '((?: ' + LIG1 + ')*(?: (?:un|una|unos|unas|mi) [a-z]+(?: (?:,|y|e))+(?: ' + LIG + ')*)? ' + IMP + SIGUE + ')';
   // «Fuerte»: tener o conseguir. «Débil»: usar, haber, quedar, andar con; ahí lo que sigue no puede ser una queja.
   const V_FUERTE = '(?:tengo|tenemos|cuento con|contamos con|dispongo de|disponemos de|traje|trajimos|(?:me )?compre|compramos|(?:me )?consegui|conseguimos|arrende|me (?:regalaron|prestaron|pasaron|dieron|trajeron|llego|llegaron)|' + SITIO + '(?: (?!(?:me|se|no|que|y|pero)\\b)[a-z]+)? tienen?|(?:aca|aqui|ahi) tienen|' + EN_SITIO + '(?: [a-z]+)? tienen)';
-  const V_DEBIL = '(?:hay|uso|usamos|ocupo|ocupamos|(?:puedo|podemos) (?:usar|ocupar)|me quedan?|nos quedan?|(?:ando|estoy|estamos|entreno|entrenamos|trabajo)(?: (?:en|de|donde)(?: (?!(?:me|se|no|que|con|ejercicio|serie|ronda|vuelta|circuito|rutina|primer\\w*|segund\\w*|tercer\\w*|cuart\\w*|quint\\w*|ultim\\w*)\\b)[a-z]+){1,6})? con|solo con|' + EN_SITIO + '(?: con| solo| hay)+)', V_PERDIDA = '(?:' + SITIO + ' no tienen?|me faltan?|nos faltan?|perdi|perdimos|vendi|preste|devolvi|me robaron|me olvide(?: de)?|olvide|se (?:me |nos )?(?:rompio|rompieron|perdio|perdieron|quedo|quedaron|olvido|olvidaron|corto|cortaron)|(?:me quede|estoy|ando|quede|vine|estamos) sin)';
+  const V_DEBIL = '(?:hay|uso|usamos|ocupo|ocupamos|(?:puedo|podemos) (?:usar|ocupar)|me quedan?|nos quedan?|(?:ando|estoy|estamos|entreno|entrenamos|trabajo)(?: (?:en|de|donde)(?: (?!(?:me|se|no|que|con|ejercicio|serie|ronda|vuelta|circuito|rutina|primer\\w*|segund\\w*|tercer\\w*|cuart\\w*|quint\\w*|ultim\\w*)\\b)[a-z]+){1,6})? con|solo con|' + EN_SITIO + '(?: con| solo| hay)+)', V_PERDIDA = '(?:' + SITIO + ' no tienen?|me faltan?|nos faltan?|perdi|perdimos|vendi|preste|devolvi|me robaron|me olvide(?: de)?|olvide|se (?:me |nos )?(?:rompio|rompieron|perdio|perdieron|quedo|quedaron|olvido|olvidaron|corto|cortaron|quebro|quebraron|echo a perder|echaron a perder)|(?:me quede|estoy|ando|quede|vine|estamos) sin)';
   const CABEZA_I = r('(^| )(' + V_PERDIDA + '|' + V_FUERTE + '|' + V_DEBIL + ')' + NPI + '(' + CALA + ')', 'g');
   const POS_I = r('(^| )(' + IMP + SIGUE + ')' + CAL + ' (?:(ya no|no|tampoco) )?(?:(?:la|lo|las|los) )?(?:(tengo|tenemos|traje|compre|consegui|uso|ocupo|hay|esta|estan)|(' + V_PERDIDA + '|vendi|preste))(?= ?(?:,|$)| (?:aca|aqui|ahi|hoy|ahora|y|en|pero|todavia|nomas)\\b)', 'g');
   const FIN_NP = /^ ?(?:$|,|(?:y|e|pero|sino|en|aca|aqui|ahi|hoy|ahora|de|para|nomas|no mas|nada mas|solo|solamente|porque|asi|todavia|disponibles?)\b)/;
@@ -1678,6 +1775,8 @@
   const FIN_CAL = r('^(?: (?!(?:me|se|te|le|nos|no|ni|que|es|son|esta|estan|muy|mucho|poco|harto|siempre|nunca|casi|cuando|si|con|sin|por|a|al|del|la|lo|las|los|el|un|una|y|e|o|rot[oa]s?|mal[oa]?s?|ocupad[oa]s?|quebrad[oa]s?|pegad[oa]s?|trabad[oa]s?|cansad[oa]s?|agotad[oa]s?)\\b)[a-z]{2,}[aeo]s?(?= |$)){1,2}(?= ?(?:$|,|(?:y|e|pero|sino|en|aca|aqui|ahi|hoy|ahora|de|para|nomas|no mas|nada mas|solo|solamente|porque|asi|todavia|disponibles?)\\b))');
   const QUEJA_I = /\b(?:me|se) (?:mare|tiembl|ard|cae|muev|sient|pas|cuest|duel|molest|incomod|carg|cans|siento|da\b|dan\b|aprie|resbal|qued|sal|hac|dej|aburr|gust)\w*|\b(?:raro|rara|mal|mala|malo|malas|malos|pesad\w*|dificil\w*|incomod\w*|mied\w*|dolor\w*)\b/;
   const ES_QUE = /\b(?:creo|es|parece|resulta|digo|dije|acuerdate|sabes) que(?: (?:yo|ya|aca|aqui|hoy|ahora|solo|no|la|las|lo|los))* $/, ATADO = /\b(?:si|cuando|ojala|que|como|mientras|donde|aunque)(?: (?:yo|ya|solo|no|la|las|lo|los|me|aca|aqui))* $/;
+  // De qué habla: un implemento, un lugar donde se entrena, un músculo o la rutina. Sirve para no contestar «no cambié nada» a lo que no tiene que ver.
+  const DEL_TEMA = t => implementosEn(t).length > 0 || IMPL_APP.some(([, re]) => { re.lastIndex = 0; return re.test(t); }) || r('\\b(?:gimnasio|gym|' + GRUPO + '|rutinas?|sesion(?:es)?|circuito|ejercicios?|series?|pesas?|entren[a-z]*|sin nada)\\b').test(t);
   // Devuelve {si, no, vio}: ids que tiene, los que no, y los que nombró (propio o por la app). propio: «pesas» son mancuernas.
   function declaraEn(texto, deApp, idDe, todo, entero, pregunta) {   // todo: el mensaje entero; lo que se nombra en una frase que pide o pregunta no se declara. entero: no hay más frases que estas, así que puede ser la pura lista
     const t0 = ' ' + String(texto || '').replace(/,/g, ' , ').replace(/\s+/g, ' ').trim() + ' '; let xs = implementosEn(t0).filter(x => x.id !== '?pesas' || t0.slice(x.i, x.fin).trim() !== 'pesa' || /\b(?:una|la|mi|cada|otra|sola) $/.test(t0.slice(0, x.i))).filter(x => x.id !== 'peso_corporal' || /peso/.test(t0.slice(x.i, x.fin))), t1 = tapar(t0, xs);
@@ -1734,9 +1833,116 @@
   const CORTESIA = r('(?:^| )(?:holi|hola|buena|buen[oa]s(?: (?:dias|tardes|noches))?|buen dia|que tal|como (?:estas|va|andas|te va)|saludos|(?:muchas |muchisimas |mil |mas )?gracias|te (?:pasaste|agradezco)|se agradece|muy amable|chao|chau|adios|bye|nos vemos(?: (?:luego|pronto|manana|el \\w+))?|hasta (?:luego|pronto|manana|la proxima|otro dia)|cuidate|que estes bien|un abrazo|ok|okey|vale|dale|listo|perfecto|genial|bacan|excelente|buenisimo|de acuerdo|entendido|ya|bueno|super|vamos|(?:todo|muy|esta) (?:bien|ok|okey|perfecto|excelente|genial|bacan|super|bueno)|que (?:bueno|bien|genial|bacan|buena|excelente)|ja(?:ja)+\\w*)(?= |$)', 'g');
   const cortesia = p => { const t = p.replace(/[,.]/g, ' ').replace(/\s+/g, ' ').trim(), x = t.replace(/\bgracias por(?: (?!(?:me|estoy|ando|siento|pero|no|tengo|y|que|quiero|cambia\w*)\b)[a-z]+){1,5}/g, 'gracias').replace(CORTESIA, ' ').replace(CORTESIA, ' '); return x !== t && !x.replace(/\b(?:iarnold|oye|y|amigo|maestro|profe|por|todo|muy|super|de corazon|de verdad|po)\b/g, ' ').trim(); };
 
-  // Parte un mensaje sin comas en frases: antes de cada verbo que pide y de lo que abre otra idea.
+  /* Vuelta G1 (26-12): una negación con excepción dice lo que SÍ hay. «No tengo nada más que X», «no me queda otra cosa aparte de X», «perdí todo menos X» pasan a «solo tengo X»;
+     si lo negado tiene nombre («no hay mancuernas salvo X»), a «no hay mancuernas, tengo X». Es la única lectura de la excepción: la usan leerOrden, sinImplementos y, en la app, sinNegados.
+     Trabaja sobre el texto tal como llegó y conserva las tildes de lo demás. Sin un implemento (o el propio cuerpo) detrás de la excepción, no toca nada. */
+  const EXC_DE = '(?:aparte|a parte|fuera|ademas|a excepcion|con (?:la )?excepcion|mas alla|distint[oa]s? (?:de|a)|diferentes? (?:de|a))', EXCEPTO = '(?:' + EXC_DE + ' (?:de(?=l )|de )?|(?:salvo|excepto|menos|exceptuando|quitando|descontando|sin contar|que no (?:sean?|fuera[ns]?|fuesen?)|sino|mas que|otra cosa que) )(?:por |con )?';
+  const HAY_ALGO = '(?:teng[oa]|tiene[ns]?|tenemos|tenia[ns]?|teniamos|tuve|tuvimos|hay|haya|habia[ns]?|hubo|(?:he|ha|han|hemos|habia[ns]?) (?:traido|quedado|dejado|encontrado|conseguido|tenido|habido|visto|pillado|llevado)|quedan?|quedo|quedaron|quedaba[ns]?|(?:cuent[oa]n?|contamos|contaba[ns]?|and[oa]n?|andamos|andaba[ns]?|estoy|estamos|estaba[ns]?|vine|sali|llegue) con|dispon(?:go|en?|emos) de|traje|trajimos|traigo|traen?|traia[ns]?|llevo|llevamos|llevaba[ns]?|veo|se ven?|veia[ns]?|vi|vimos|encontraba[ns]?|encuentro|encontre|consegui|dejaron|prestaron|pasaron|sobra|sobro|existe|poseo|pille|uso|usamos|ocupo|ocupamos|(?:puedo|podemos|quiero|queremos|voy a|vamos a|alcance a|pude|logre) (?:usar|ocupar|utilizar|traer|llevar|tener|contar con|conseguir|encontrar))';
+  const PERDER = '(?:perdi|perdimos|vendi|vendimos|preste|prestamos|devolvi|devolvimos|regale|regalamos|bote|botamos|done|donamos|olvide|olvidamos|saque|guarde|guardaron|robaron|quitaron|sacaron|llevo|llevaron|botaron|vendieron|prestaron|(?:rompio|rompieron|perdio|perdieron|quedo|quedaron|olvido|olvidaron)|faltan?|deje|dejamos)';
+  const CORTA_NP = '(?:y|e|pero|asi|ya|porque|pues|entonces|para|quiero|quisiera|necesito|dame|dime|haz\\w*|hagamos|arma\\w*|prepara\\w*|pon\\w*|cambia\\w*|saca\\w*|quita\\w*|manda\\w*|busca\\w*|sugiere\\w*|recomienda\\w*|inventa\\w*|genera\\w*|crea\\w*|propon\\w*|con (?:eso|esos|esas|ellos|ellas|lo|esto)|a ver|que me|como)';
+  const EXC_NIEGA = r('\\b(?:(?:ya )?(?:no|ni|nunca|tampoco) (?:(?:me|nos|se|le|les|te|lo|la|aqui|aca|alla|ahi|ahora|hoy|ya) )*' + HAY_ALGO + '|(?:me )?(?:quede|estoy|ando|vine|sali|quedamos|estamos)? ?sin)((?: (?!(?:que|pero|porque|y|si|solo|tengo|hay)\\b)[a-z]+){0,8}?)(,? | mas (?:[a-z]+ )?(?=que ))(?:' + EXCEPTO + '|que )', 'g');
+  const EXC_PIERDE = r('\\b(?:(?:me|nos|se|le|les|lo|la|los|las) )*' + PERDER + '((?: lo que (?:tenia|teniamos|habia|tengo|tenemos|hay|uso|usaba)| (?!(?:que|pero|porque|si|solo|tengo|hay)\\b)[a-z]+){1,9}?),? ' + EXCEPTO, 'g');
+  const EXC_TODO = r('\\btod[oa]s?((?: (?!(?:que|pero|porque|y|si|solo|tengo|hay)\\b)[a-z]+){0,3}?),? ' + EXCEPTO + '((?:[a-z]+ ){1,9}?)(?:esta \\w+|(?:(?:me|nos|se|le|les|lo|la|los|las) )+' + PERDER + ')(?: (?:en|donde) (?:(?:la|el|mi|mis) )?[a-z]+)?(?= |,|$)', 'g');
+  const GENERICO = r('^(?: (?:absolutamente|casi|practicamente|nada|ni|un|una|sol[oa]|alguna?|de|mas|otr[oa]s?|cosas?|ningun[oa]?s?|implementos?|equipos?|equipamiento|materiales?|elementos?|aparatos?|mucho|muchas|gran|para|entrenar|trabajar|hacer|ejercicios?|aqui|aca|alla|ahi|ahora|hoy|disponibles?|a|mano|conmigo|en|la|el|los|las|mi|mis|casa|que|usar|ocupar|tod[oa]s?|lo|demas|tenia|teniamos|tenemos|habia|tengo|hay|uso|usaba|pesas?|fierros?|maquinas?|resto|del|donde|(?:gimnasio|gym|hotel|hostal|edificio|departamento|depto|parque|plaza|oficina|pega|trabajo|colegio|club|sala|patio|pieza)))*$'), CUERPO_P = /\b(?:peso corporal|(?:el|mi)(?: propio)? (?:propio )?cuerpo|peso del cuerpo|peso de mi cuerpo)\b/;
+  const EXC_SOLA = r('(^|, *|\\b(?:y|con|aqui|aca|alla|hay|tengo|tenemos|queda|e|ahora|hoy|pero|entonces|hoy) )nada (?:de nada )?(?:mas )?' + EXCEPTO.replace('mas que', 'que'), 'g');
+  const CLIT = '(?:(?:me|nos|se|le|les|te|lo|la|los|las|aqui|aca|alla|ahi|ahora|hoy|ya) )*';
+  const EXC_ANTES = r('(^|, *|\\b(?:y|e|pero|que|porque|aqui|aca|alla|ahi|hoy|ahora) +)((?:' + EXC_DE + ' (?:de(?=l )|de )?|(?:salvo|excepto|menos|exceptuando|quitando|descontando|sin contar|sacando) )(?:por |con |tener )?)([a-z0-9]+(?: [a-z0-9]+){0,8}?) *,? *(?:(?:en|donde) (?:[a-z]+ ){1,4}?)?' + CLIT + '(?:((?:no|ni|nunca|tampoco) ' + CLIT + HAY_ALGO + ')|(' + PERDER + '))(?= |,|$)', 'g');
+  const EXC_FALTA = r('\\b(?:tengo|tenemos|hay|(?:cuento|contamos) con) (?:de )?tod[oa]s?,? (?:' + EXC_DE + ' (?:de(?=l )|de )?|(?:salvo|excepto|menos|exceptuando) )(?:por |con )?');
+  function conExcepcion(texto) {
+    let o = String(texto || '').normalize('NFC');
+    const llano = s => [...s].map(c => { const x = c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return x.length === c.length ? /[.;:]/.test(x) ? ',' : /\s/.test(x) ? ' ' : x : c; }).join('');
+    const nombra = s => { const x = llano(s).replace(/^ +/, '').split(/,/)[0], q = implementosEn(x)[0] || (IMPL_APP.some(([, re]) => { re.lastIndex = 0; return re.test(x); }) && { i: 0 }) || CUERPO_P.exec(x); return !!q && (q.i ?? q.index) < 34; };
+    // Lo exceptuado, sin sus relativas («que dejé guardadas», «que le presté»): son de quién o de cuándo, no una pérdida.
+    const sinRelativa = s => { const l = llano(s), re = r(' (?:que|donde|cuando)(?= (?!' + CORTA_NP + '\\b)[a-z]+)(?: (?!' + CORTA_NP + '(?: |,|$))[a-z0-9]+)+', 'g'); let x = '', p = 0; for (const m of l.matchAll(re)) { if (/\b(?:asi|ya|es|para|si|creo|antes|por|mas|hasta|desde)$/.test(l.slice(0, m.index)) || /, *[a-z ]*$/.test(l.slice(0, m.index)) && !nombra(l.slice(0, m.index).split(',').pop())) continue; x += s.slice(p, m.index) + ' ,'; p = m.index + m[0].length; } return x + s.slice(p); };
+    // «Tengo de todo menos X»: le falta X, y nada más.
+    { const l = llano(o), m = EXC_FALTA.exec(l); if (m && nombra(o.slice(m.index + m[0].length))) o = o.slice(0, m.index) + 'no tengo ' + o.slice(m.index + m[0].length).replace(/^l(?= )/, 'el'); }
+    // Lo exceptuado va antes: «aparte de X no tengo nada», «salvo X, me robaron todo». Queda igual que con el orden corriente.
+    { let l = llano(o), m; EXC_ANTES.lastIndex = 0;
+      while ((m = EXC_ANTES.exec(l))) {
+        const i0 = m.index + m[1].length, i1 = m.index + m[0].length, np = o.slice(i0 + m[2].length, i0 + m[2].length + m[3].length).replace(/^l(?= )/, 'el'), pierde = !!m[5]; let fin = i1, w; EXC_ANTES.lastIndex = i0 + 3; if (!nombra(np)) continue;
+        while ((w = /^ +[a-z]+/.exec(l.slice(fin))) && GENERICO.test(' ' + w[0].trim()) && !/^ +(?:para|a|en)$/.test(w[0])) fin += w[0].length;
+        const gap = l.slice(i1, fin); if (pierde ? /\btod[oa]s?\b|\blo demas\b|\bel resto\b/.test(gap) : /\b(?:nada|ningun[oa]?|cosas?|otr[oa]s?)\b/.test(gap)) o = o.slice(0, i0) + 'solo tengo ' + sinRelativa(np.trim()) + ' , ' + o.slice(fin);
+        else if (!pierde && implementosEn(l.slice(i1).split(',')[0]).length) o = o.slice(0, i0) + 'tengo ' + np.trim() + ' , ' + o.slice(i0 + m[2].length + m[3].length); else continue;
+        l = llano(o); EXC_ANTES.lastIndex = i0 + 10;
+      } }
+    for (const [re, k] of [[EXC_TODO, 2], [EXC_NIEGA, 1], [EXC_PIERDE, 0]]) {
+      let l = llano(o), m; re.lastIndex = 0;
+      while ((m = re.exec(l))) {
+        const fin = m.index + m[0].length;
+        if (k === 2) { if (GENERICO.test(m[1]) && nombra(m[2])) { o = o.slice(0, m.index) + 'solo tengo ' + m[2].trim().replace(/^l(?= )/, 'el') + ' , ' + o.slice(fin); l = llano(o); re.lastIndex = m.index + 10; } continue; }
+        const gap = m[1], resto = o.slice(fin).replace(/^l(?= )/, 'el'), mas = k === 1 && / mas (?:([a-z]+) )?$/.exec(m[2] || ''), cola = nombra(resto) ? resto : mas && mas[1] && nombra(mas[1]) ? ' ' + mas[1] + ' ' + resto : null;
+        if (cola === null || (k === 1 && m[0].endsWith('que ') && !mas && !/(?:mas|otra cosa) que $/.test(m[0]))) continue;
+        const todo = k === 0 && !/\btod[oa]s?\b|\blo demas\b|\bel resto\b/.test(gap) ? false : GENERICO.test(gap.replace(/ (?:en|donde|por)(?: [a-z]+){1,6}$/, ''));   // el lugar, sea cual sea, no le pone nombre a lo negado
+        if (todo) o = o.slice(0, m.index) + 'solo tengo ' + sinRelativa(cola);
+        else if (implementosEn(gap).length) { const g = m.index + m[0].indexOf(gap, 0) + gap.length; o = o.slice(0, g) + ' , tengo ' + sinRelativa(cola); }
+        else continue;
+        l = llano(o); re.lastIndex = m.index + 10;
+      }
+    }
+    { const l = llano(o), m = r('\\b(?:no|ni|tampoco) (?:(?:me|nos|aqui|aca|alla|ahora|hoy) )*' + HAY_ALGO + ' nada mas ?, ?(?=(?:solo|solamente|unicamente|puro|pura) )').exec(l); if (m && nombra(o.slice(m.index + m[0].length).replace(/^\S+ /, ''))) o = o.slice(0, m.index) + 'solo tengo ' + o.slice(m.index + m[0].length).replace(/^\S+ (?:tengo |hay )?/, ''); }
+    { const l = llano(o); let m; EXC_SOLA.lastIndex = 0; if ((m = EXC_SOLA.exec(l)) && nombra(o.slice(m.index + m[0].length))) o = o.slice(0, m.index) + m[1].replace(/(?:hay|tengo|tenemos|queda|con) $/, '') + 'solo tengo ' + sinRelativa(o.slice(m.index + m[0].length).replace(/^l(?= )/, 'el')).replace(/ (?:tengo|hay|tenemos|me queda)(?= *(?:$|[,.]))/i, ''); }
+    return o;
+  }
+
+  /* ---------- Vuelta G1 (26-12): lo que todavía no ocurre ----------
+     Una condición («si el lunes no…»), una duda («tal vez me quede sin…»), un plan («pienso vender…») o un tiempo por venir («en marzo no voy a tener…») no son el inventario de hoy.
+     Se mira por cláusulas del trozo entero, ANTES de partirlo en frases: así ni lo que va entre medio ni el corte separan la marca de su verbo.
+     Las listas son palabras de la gramática y del calendario, completas; ninguna es de implementos ni de lugares. */
+  const SEGUNDA = '(?:(?:no|me|nos|te|lo|la|le|se|es que|tu|de verdad) )*(?!(?:las|los|mas|tres|seis|dos|antes|despues|entonces|mis|tus|sus|es|otras|unas|(?:lun|mart|juev|viern|miercol)es|meses|semanas|clases|vacaciones|mancuernas|bandas|barras|pesas|sillas|poleas|maquinas|cuerdas|ligas|gomas)\\b)(?:[a-z]+[ae]s|se pued[ea]|es posible|fuera posible|parece|mal no recuerdo|no me equivoco)\\b';
+  const ES_SI = /\b(?:ahora|hoy|aca|aqui|alla|ahi|eso|esta vez|yo|tambien|ya|claro que|creo que|digo que) $/;   // «ahora sí tengo»: afirma
+  const CONDICION = r('(?:\\b(?:a ver|no se|depende(?: de)?|quien sabe|veamos|por) )?\\b(?:si|cuando(?! (?:(?:yo|no|me|lo|la|los|las|nos) )*[a-z]+(?:o|oy)\\b))(?! ' + SEGUNDA + ')(?! (?:una?|un[oa]s) [a-z]+(?: (?:y|,)|$))(?= )|\\ben (?:el )?caso (?:de |que )|\\b(?:suponiendo|supongamos|supon|imaginate|imaginemos|imagina|pongamos|digamos) que\\b|\\b(?:siempre y cuando|siempre que|con tal(?: de)? que|a menos que|salvo que|a no ser que|apenas|en cuanto|una vez que|el dia que|ojala|temo que|(?:temo|me da miedo)(?= [a-z]+(?:ar|er|ir)(?:me|nos|se)?\\b)|no vaya a ser que)\\b|(?:^| )de no (?=[a-z]+(?:ar|er|ir)\\b)', 'g');
+  const DUDA_HAY = /\b(?:a lo mejor|tal ?vez|quizas?|capaz(?: que)?|puede (?:ser )?que|podria ser que|(?:es|sea|seria|muy|bien|mas|lo) (?:posible|probable) (?:es )?que|lo mas (?:posible|probable|seguro)|(?:posible|probable|eventual|seguramente)(?:mente)?|de repente|por ahi|en una de esas|a la mejor|igual y)\b/g;
+  const OBTENER = '(?:vender|comprar|prestar|devolver|regalar|arrendar|conseguir|encargar|botar|donar|perder|recuperar|traer|llevar|deshacer|desarmar|guardar|quedar|tener|mudar|trasladar|ir)(?:me|nos|se|te|le)?(?:l[oa]s?)?';
+  const DESEO = r('\\b(?:quiero|queremos|quisiera|me gustaria|nos gustaria|necesito|falta|debo|(?:tengo|tenemos) (?:ganas|que)) (?:en |de )*' + OBTENER + '(?= |$)', 'g');
+  const PLAN = r('\\b(?:(?:pienso|piensan?|pensamos|planeo|planeamos|pretendo|espero|esperamos|intentare|(?:estoy|estamos|ando) (?:pensando|viendo|evaluando|planeando)|(?:tengo|tenemos) (?:pensado|planeado|la idea)|quieren?) (?:en |de |si |como )*|(?:voy|va|vamos|van) a )' + OBTENER + '(?= |$)', 'g');
+  const FUTURO = '(?:(?:tendr|habr|podr|pondr|vendr|saldr|dispondr|querr|dejar|estar|quedar|faltar|contar|perder|vender|prestar|devolver|comprar|conseguir|encontrar|andar|recuperar|traer|quitar|llegar|trasladar|mudar|viajar|regalar|arrendar)(?:e|a|as|an|emos|ia|ias|ian|iamos)|ir(?:e|emos|an|ia|iamos)|ser(?:a|an|ia|ian))';
+  const DIA_S = '(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)', MES = '(?:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)', EPOCA = '(?:verano|invierno|otono|primavera|vacaciones|navidad|ano nuevo|pascua|semana santa|fiestas?(?: patrias)?|feriados?|' + MES + ')', LAPSO = '(?:dias?|semanas?|mes|meses|anos?|temporadas?|vez|' + DIA_S + '|' + EPOCA + ')';
+  const POR_VENIR = r('\\b(?:pasado )?manana\\b|\\b(?:el|este|para el|proximo) ' + DIA_S + '\\b|\\b(?:proxim|otr|subsiguiente|siguiente)[oa]?s? ' + LAPSO + '\\b|\\b' + LAPSO + ' (?:que vienen?|entrante|proxim[oa]|siguiente)\\b|\\b(?:en|para|hacia|durante|llegando)(?: (?:el|la|las|los))? ' + EPOCA + '\\b|\\b(?:el|la|las|los) ' + EPOCA + '\\b|\\b(?:dentro de|en|de aqui a|de aca a) (?:un|una|unos|unas|dos|tres|cuatro|cinco|seis|pocos|pocas|\\d+)(?: (?:par de|pocos|pocas))? (?:dias|semanas?|mes|meses|anos?)\\b|\\b(?:a|para) (?:fin|fines|mediados|principios) de (?:mes|ano|semana|' + MES + ')\\b|\\b(?:mas adelante|mas tarde|mas rato|algun dia|un dia de estos|pronto|a futuro|en el futuro|para la proxima)\\b', 'g');
+  const YA_FUE = '(?:' + DIA_S + '|manana|semana|mes|ano|' + EPOCA + ')', NO_VIENE = r('\\b(?:estoy|estamos|ando|andamos|sigo|seguimos|es|sea|ya|ahora|recien|pleno|plena|plenas)(?: (?:ya|de|en|el|la|las|los|pleno|plena|plenas))* ' + EPOCA + '\\b|\\b(?:de|en|por|toda) la manana\\b|\\besta manana\\b|\\b(?:desde|hasta|antes de)(?: el| la| los| las|l)? ' + YA_FUE + '\\b|\\b(?:el |la )?' + YA_FUE + ' pasad[oa]\\b|\\b(?:en|el|la) ' + EPOCA + ' (?:pasad[oa]|anterior|antepasad[oa])\\b', 'g');
+  const YA_PASO = r('\\b(?:zpaso|perdi|perdimos|vendi|vendimos|preste|prestamos|devolvi|devolvimos|bote|done|olvide|me (?:olvide|quede)|(?:me|nos|le|les) (?:robaron|quitaron|sacaron|regalaron|prestaron|pasaron|dieron|trajeron|llego|llegaron|dejaron|falto|faltaron)|se (?:me |nos |le )?(?:rompio|rompieron|perdio|perdieron|quedo|quedaron|olvido|olvidaron|corto|cortaron|quebro|echo a perder|llevo|llevaron)|compre|compramos|consegui|conseguimos|arrende|traje|trajimos|deje|dejamos|termine)\\b');
+  const DE_AHORA = /\b(?:hoy|ahora(?! (?:el|en|para)\b)|altiro|por el momento)\b/;
+  // Una duda delante de lo que falta en presente («quizás ya no tengo…», «de repente no hay…») no lo vuelve por venir: la tarjeta pregunta antes de guardar.
+  const HOY_FALTA = r('\\b(?:no (?:me |nos )?(?:tengo|tenemos|hay|quedan?|cuento|contamos|estan?)|(?:estoy|estamos) sin|me faltan?)\\b');
+  // Lo que dice es de tener, haber, conseguir o perder algo: lo único que puede ser un comentario sobre el equipo. «Y si hacemos…», «y si cambiamos…» proponen, y siguen su camino.
+  const DEL_HABER = r('\\b(?:teng[oa]\\w*|tien\\w+|tenemos|tener\\w*|tendr\\w+|tuv\\w+|teni\\w+|hay|haya|habra|habria|hubiera|hubiese|(?:contar\\w*|cuent[oe]n?|contamos) con|dispon\\w+|qued\\w+|falt\\w+|fall\\w+|perd\\w+|pierd\\w+|vend\\w+|prest\\w+|devol\\w+|devuel\\w+|regal\\w+|arriend\\w+|arrend\\w+|rob\\w+|(?:quit|sac|dej|llev|bot|don)(?!amos|emos|as\\b|es\\b|ame|ala|alo|amela|amelo)\\w+|romp\\w+|quebr\\w+|quieb\\w+|encuentr\\w+|encontr\\w+|compr\\w+|consig\\w+|consegu\\w+|recuper\\w+|trai\\w+|tra(?:er|ig|j)\\w*|guard\\w+|olvid\\w+|entreg\\w+|retir\\w+|pid\\w+ (?:de vuelta|devuelt\\w+)|cerr\\w+|cierr\\w+|(?:and|est|entren|sig|segu|vien|veng|lleg|viv)\\w+ sin)\\b');
+  const EQUIPO = t => implementosEn(t).length > 0 || IMPL_APP.some(([, re]) => { re.lastIndex = 0; return re.test(t); }) || /\b(?:gimnasio|gym|pesas?|maquinas?|equipos?|equipamiento|implementos?|fierros?|sin nada)\b/.test(t), COMENTA = t => DEL_HABER.test(t) || EQUIPO(t) && /\bsin\b/.test(t) && !r('\\b(?:' + PIDE + '|' + CAMB + '|' + SACA + '|' + ENTRENEMOS + ')\\b').test(t);
+  // Por cada trozo (lista de palabras), qué palabras son de algo que no ocurre: 1 tiempo, 2 duda, 4 condición, 8 plan, 16 deseo. siAfirma: todo «si» del mensaje traía tilde. futuros: los verbos que traían la tilde de futuro.
+  function noOcurre(trozos, futuros, siAfirma, pasados) {
+    const PASO_YA = r('(?:' + YA_PASO.source + ')' + (pasados.length ? '|\\b(?:' + pasados.join('|') + ')\\b(?! (?:de|en) [a-z]+r(?:l[oa]s?)?\\b)' : ''));
+    const marca = (re, s) => { re.lastIndex = 0; const m = re.exec(s); return m ? { i: m.index, fin: m.index + m[0].length } : null; };
+    const FUT = r('\\b(?:' + [FUTURO, ...futuros].join('|') + ')\\b', 'g'), ABRE = r('^(?:y|e|pero|o|ni)? ?(?:' + [POR_VENIR, DUDA_HAY, CONDICION].map(x => '(?:' + x.source + ')').join('|') + ')');
+    let sigue = 0;   // «si me cambio de casa, | ando sin barra»: la marca sola, o la condición sin su resultado, vale también para el trozo que viene
+    return trozos.map(ps => {
+      const s = ps.join(' '), out = ps.map(() => 0), cortes = [0]; let hereda = sigue, queda = 0; sigue = 0;
+      for (const m of s.matchAll(/ (?=[a-z])/g)) { const x = s.slice(m.index + 1); if (/^(?:pero|porque|pues|aunque|sino|entonces|asi que|ya que|es que|y (?:hoy|ahora|aca|aqui|por ahora|mientras tanto))\b/.test(x) || (/^(?:y|e|pero|o) /.test(x) && ABRE.test(x))) cortes.push(m.index + 1); }
+      cortes.push(s.length + 1);
+      cortes.slice(0, -1).forEach((a, k) => {
+        const g = s.slice(a, cortes[k + 1]).trimEnd(), pasado = PASO_YA.test(g), t0 = g.replace(NO_VIENE, m => '#'.repeat(m.length)), t = marca(POR_VENIR, t0) || marca(FUT, g), pinta = (i, fin, v) => { let p = 0; ps.forEach((w, j) => { if (p >= a + i && p < a + fin) out[j] |= v; p += w.length + 1; }); };
+        if (!g) return;
+        const propone = !t && PROPONE(g), c = propone ? null : [...g.matchAll(CONDICION)].find(m => !(siAfirma && /\bsi$/.test(m[0])) && !ES_SI.test(g.slice(0, m.index)) && !/^(?:si|cuando) (?:[a-z]+ ){0,3}zpaso\b/.test(g.slice(m.index).replace(/^(?:a ver|no se|por) /, '')) && !(/^(?:cuando|apenas|en cuanto|una vez que|el dia que)$/.test(m[0].trim()) && PASO_YA.test(g.slice(m.index).split(' ').slice(0, 7).join(' ')))), d = propone ? null : marca(DUDA_HAY, g), seguro = !t && (pasado || HOY_FALTA.test(g)), pl = marca(PLAN, g), de = marca(DESEO, g);
+        const antes = i => i > 0 && !YA_PASO.test(g.slice(0, i)) && !DE_AHORA.test(g.slice(0, i));
+        if (c) { pinta(c.index, g.length, 4); if (antes(c.index) && !/^por /.test(c[0])) pinta(0, c.index, 4); }
+        if (d && !seguro) { pinta(d.i, g.length, 2); if (antes(d.i)) pinta(0, d.i, 2); }
+        if (pl && !DE_AHORA.test(g)) pinta(0, g.length, 8); else if (de && !DE_AHORA.test(g)) pinta(0, g.length, 16);
+        if (t && !pasado && !DE_AHORA.test(g)) pinta(0, g.length, 1); else if (t && (c || d)) pinta(t.i, t.fin, 1);
+        if (hereda && k === 0 && !c && !pasado && !DE_AHORA.test(g) && !/^(?:pero|porque|sino|aunque|ya que|es que|aca|aqui)\b/.test(g)) { pinta(0, g.length, hereda); if (/^(?:por|en|con|de|a|al|segun|como|donde)\b/.test(g) && g.split(' ').length < 6) queda = hereda; }
+        const solo = (...xs) => !tapar(g, xs.filter(Boolean)).replace(/\b(?:y|e|pero|oye|bueno|que|si|no|es|el|la|para|yo|o)\b/g, ' ').trim();
+        if (k === cortes.length - 2) sigue = c && !d && /^(?:(?:y|e|pero|oye|bueno|que|ya|mira|fijate) )*$/.test(g.slice(0, c.index)) && !/^(?:a ver|no se|ojala)/.test(c[0]) ? 4 | (t ? 1 : 0) : d && solo(d, t) ? 2 : t && !pasado && solo(t) ? 1 : queda;
+      });
+      return out;
+    });
+  }
+  // Verbos con la tilde del futuro («alcanzaré», «me quitarán»), antes de que se pierda la tilde.
+  const conTildeFutura = texto => unicos((String(texto || '').toLowerCase().normalize('NFC').match(/[\p{L}]+/gu) || []).filter(w => /(?:ar|er|ir|dr|br)(?:é|á|ás|án)$/.test(w) && w.length > 4 && !/^(?:entré|entrené|retiré|logré|compré|mejoré|miré|paré|preparé|tiré|esperé|quizás?|detrás|atrás|además)$/.test(w)).map(sinTildes));
+
+  // Y los del pasado («quebró», «vendí»), por la misma razón.
+  const conTildePasada = texto => unicos((String(texto || '').toLowerCase().normalize('NFC').match(/[\p{L}]+/gu) || []).filter(w => w.length > 3 && /(?:ó|í|[^aei]é|[^r]é)$/.test(w) && !/^(?:aqu[ií]|all[ií]|as[ií]|ah[ií]|porqué|café|bebé|esté|olé|quizá|tras?pié)$/.test(w) && !/(?:ar|er|ir|dr|br)é$/.test(w) || /^(?:retiré|compré|logré)$/.test(w)).map(sinTildes)).concat((sinTildes(texto).match(/\b[a-z]{2,}(?:aron|ieron|eron)\b/g) || [])).filter(w => DEL_HABER.test(w));
+  // Propone entrenar algo: «hacemos piernas», «trabajemos 20 minutos».
+  const ENTRENEMOS = '(?:ha(?:ce|ga)mos|trabaj[ae]mos|entren[ae]mos|cambi[ae]mos|prob[ae]mos|part(?:i|a)mos con)', PROPONE = t => r('\\bsi (?:hoy |mejor |ahora )*' + ENTRENEMOS + '\\b(?! de\\b)').test(t) || [...t.matchAll(r('\\b(?:' + ENTRENEMOS + '|me toca|nos toca)(?: [a-z0-9]+){0,3}? (?:' + GRUPO + '|rutinas?|sesion|ejercicios?|circuito|\\d+ min\\w*|media hora|una hora|el ' + ORDINAL + ')\\b', 'g'))].some(m => !/\b(?:que|como|cual|donde|cuando|lo que)(?: [a-z]+)? $/.test(t.slice(0, m.index)));
+
+  // Parte un mensaje sin comas en frases: antes de cada verbo que pide y de lo que abre otra idea. out.de: de qué trozo y desde qué palabra viene cada una.
   function frasesDe(t) {
-    const out = [], ITEM = '(?:(?:el |la |los |las )?(?:' + ORDINAL + '|[1-9])|(?:el|la) [a-z]{4,})';   // «el segundo, el tercero y el cuarto» es una lista, no tres frases
+    const out = []; out.trozos = []; out.de = []; const ITEM = '(?:(?:el |la |los |las )?(?:' + ORDINAL + '|[1-9])|(?:el|la) [a-z]{4,})';   // «el segundo, el tercero y el cuarto» es una lista, no tres frases
     const LISTA = r('^((?:[^,]*\\b(?:' + CAMB + '|' + SACA + ')\\b)?[^,]*) , (?:y )?(?=(?:' + ITEM + '|(?:el |la )?(?:' + NP + '))(?: ,| y | por |$))');
     const UN_L = '(?:(?:el|la) )?(?:' + ORDINAL + '|' + NP + '|[1-9])', PURA = r('^' + UN_L + '(?:(?: ,)?(?: y)? ' + UN_L + ')+$'), conEl = x => x.replace(/,/g, ' ').split(/ +(?:y +)?/).filter(w => w && !/^(?:el|la|y)$/.test(w)).map(w => 'el ' + w).join(' y ');   // «uno, dos y cuatro» → «el uno y el dos y el cuatro»
     const enLista = s => {
@@ -1744,7 +1950,7 @@
       if (PURA.test(a.trim())) a = conEl(a.trim()) + ' '; if (q && PURA.test(q[1].trim())) return a + m[0] + ' ' + conEl(q[1]) + (q[2] || '');
       for (let k = 0; k < 12; k++) { const j = b.replace(LISTA, (x, y) => /\b(?:por|no|digo|perdon|mejor)\b/.test(y) || !y.slice(m[0].length).trim() ? x : y + ' y '); if (j === b) break; b = j; } return a + b; };
     enLista(t.replace(/\s+/g, ' ')).replace(r(' , (?:y )?(?=' + ITEM + ' (?:,|y|por) )', 'g'), ' y ').split(',').forEach(tr => {
-      let cur = []; const ps = tr.trim().split(' ').filter(Boolean), corta = () => { if (cur.length) out.push(cur.join(' ')); cur = []; };
+      let cur = [], usadas = 0; const ps = tr.trim().split(' ').filter(Boolean), nT = out.trozos.push(ps) - 1, corta = () => { if (cur.length) { out.push(cur.join(' ')); out.de.push([nT, usadas]); usadas += cur.length; } cur = []; };
       ps.forEach((w, i) => {
         const resto = ps.slice(i).join(' '), ant = cur[cur.length - 1], verbo = r('^(?:' + CAMB + '|' + SACA + '|' + PIDE + ')\\b').test(resto) && !/^(?:quiero|quisiera) decir\b/.test(resto) || /^mejor (?:un|uno|una|otro|otra|algo)\b/.test(resto);
         const abre = /^(?:pero|porque|aunque|entonces|asi que|ya que|es que|pues)\b/.test(resto) || /^(?:estoy|ando|hoy (?:no|ando|estoy|quiero|cambia|dame|tengo|hice|solo)|ahora (?:cambia|dame|quiero|pon)|(?:ya )?no (?:tengo|puedo|me)|me (?:aburr|cans|gust|cuest|fue|falta|sient)|(?:y )?(?:acort|recort|achic|reduz|reduc|abrevi|alarg|prolong|extiend)(?:a|e|ela|elo)(?:me)?(?:la|lo)?|dejal[oa]|dejame|deja|tengo|que (?:no )?(?:sea|sean|dure|use|usen|tenga))\b/.test(resto) || /^y (?:me|ahora|hoy|despues|luego|quiero|dame|pon|ponme|cambia\w*|deja\w*|que|no|solo|tengo)\b/.test(resto) || /^(?:y )?(?:dime|cuentame|explicame) (?:cuant|cual|que|como|por que|donde)/.test(resto) || (/^cuant[oa]s? (?:me|falta|queda|rondas|series|minutos|tiempo)/.test(resto) && !/^(?:dime|saber|se|de|en|a|para|por|con|y|cada)$/.test(ant)) || /^y (?:cuant[oa]s?|cual(?:es)?|como|por que|donde)\b/.test(resto) || r('^y (?:' + CAMB + '|' + SACA + ')\\b').test(resto);
@@ -1812,6 +2018,7 @@
   }
   // Devuelve {orden, firme}. firme: la lectura no depende de la limpieza (no tocar, pasado, pregunta, pauta, duración).
   function leerOrden(pool, hoy, texto, e) {
+    texto = conExcepcion(texto);   // vuelta G1: «no tengo nada más que X» se lee como «solo tengo X», aquí y en los otros dos lugares
     const h = hoySano(hoy), n = h.circuito.length, perfil = objeto(e.perfil), conf = confirmadosValidos(pool, e.confirmados), o = ordenVacia(), previoPedido = objeto(e.pedido);
     let noEx = NADA_EXCLUIDO(), exRutina = NADA_EXCLUIDO(), noNada = false;
     const fin = (intencion, x, firme) => {
@@ -1837,7 +2044,10 @@
     const sv = !V_CAMBIA.test(tt) && !V_PIDE.test(tt) && !r('\\b' + PASO + '\\b').test(tt) && !PREGUNTA_INI.test(tt) && /^(?:ejercicio )?((?:el |la |los |las )?[^,]+?) por ([^,]+?)(?: , no toques [^,]+)?$/.exec(tt);
     if (sv) { const a = leerCuales(pool, h, sv[1], conf), b = leerPor(pool, perfil, conf, h, sv[2]); if (a.hay && !a.cuales.duda && (!a.cuales.ausente || h.todos.includes(a.cuales.ausente)) && !a.resto.replace(RELLENO_C, ' ').replace(/[ ,]+/g, '') && (b.hay || b.por.opciones.length)) tt = 'cambia ' + tt; }
     if (V_CAMBIA.test(tt)) { tt = sinParteDolor(tt, () => { duele = true; }); if (duele) o.zonas = ['hombro']; }   // V18-3d: el dolor que cuenta no es el destino del cambio
-    const frases = frasesDe(tt).map(tx => {
+    const partes = frasesDe(tt), marcas = noOcurre(partes.trozos, conTildeFutura(texto), /(?:^|[^\p{L}])s[ií](?!\p{L})/iu.test(texto) && !/(?:^|[^\p{L}])si(?!\p{L})/iu.test(texto.normalize('NFC')), conTildePasada(texto));
+    // Si lo marcado no dice nada del equipo (tenerlo, conseguirlo o perderlo), no es un comentario de esta clase: es una propuesta o un pedido, y nada se aparta.
+    if (!partes.trozos.some((ps, i) => { const x = ps.filter((_, j) => marcas[i][j]).join(' '); return COMENTA(x) && (EQUIPO(x) || EQUIPO(plano) && /\b(?:tod[oa]s?|nada|l[oa]s?|cosas?)\b/.test(x)); })) marcas.forEach(m => m.fill(0));
+    const frases = partes.map((tx, k) => {
       const paso = r('\\b' + PASO + '\\b').test(tx), limpia = tx.replace(r('\\b' + PASO + '\\b', 'g'), ' ').replace(/\s+/g, ' ').trim(), igual = PIDE_IGUAL.test(limpia), mp = MARCA_PASADO.test(limpia);
       const cambia = V_CAMBIA.exec(limpia) || (/^cambio (?=(?:el|la|los|las|todo) )/.exec(limpia)), pide0 = V_PIDE.exec(limpia), noQuiere = !!pide0 && /\b(?:no|tampoco)(?: (?:me|te|lo|la|le))* $/.test(limpia.slice(0, pide0.index)), pide = noQuiere ? null : pide0, gob = cambia ? gobierno(tx.slice(0, Math.max(0, tx.indexOf(cambia[0]))), cambia[0], mp) : '';
       const yaFue = /\b(?:acabo de|ya|recien|he|ha|habia) (?:me )?(?:cambiar|cambie|reemplazar|sacar)\b/.test(limpia), subj = cambia && /^(?:cambie|cambiamos|saque|quite|reemplace)$/.test(cambia[0]);
@@ -1846,10 +2056,17 @@
       else if (yaFue || (paso && !cambia && !(pide && !mp) && !(QUEJA_FUERTE.test(limpia) && !mp)) || (mp && !(cambia && !subj) && !pide)) tipo = 'pasada';
       else if (/^(?:si|cuando) (?:me |lo |la |yo )*cambi(?:o|as|a|e)\b/.test(limpia) || (PREGUNTA_INI.test(limpia) && !igual)) tipo = 'pregunta';
       else if (cambia) tipo = 'cambia'; else if (pide) tipo = 'pide';
-      return { t: limpia, tipo, cambia, pide, noQuiere, dia: DIA_FUTURO.test(limpia.replace(/\b(?:en|por|de|esta) la manana\b|\besta manana\b/g, ' ')) };
+      const [nT, d0] = partes.de[k], ws = tx.split(' '), mk = ws.map((_, j) => marcas[nT][d0 + j]);
+      const real = mk.some(Boolean) ? ws.map((w, j) => mk[j] ? ',' : w).join(' ').replace(r('\\b' + PASO + '\\b', 'g'), ' ').replace(/(?: ?, ?)+/g, ' , ').replace(/\s+/g, ' ').replace(/^[ ,]+|[ ,]+$/g, '') : COMENTA(limpia) && EQUIPO(limpia) ? limpia.replace(DUDA_HAY, ' ').replace(/\s+/g, ' ').trim() : limpia;   // lo que sí ocurre: lo único que cuenta como inventario
+      return { t: limpia, real, no: mk.reduce((a, x) => a | x, 0), tipo, cambia, pide, noQuiere, dia: DIA_FUTURO.test(limpia.replace(/\b(?:en|por|de|esta) la manana\b|\besta manana\b/g, ' ')) };
     });
     const pedidos = frases.filter(f => f.tipo === 'cambia' || f.tipo === 'pide'), otras = frases.filter(f => f.tipo === 'otra');
     if (cortesia(plano)) return fin('conversar', null, true);
+    /* Vuelta G1: todo lo que dice del equipo o del entrenamiento es de algo que no ocurre todavía. Un acuse, y nada más. Un pedido lo corta, salvo que cuelgue de esa misma condición por venir
+       («si el lunes me quedo sin barra dame otra») o sea el plan mismo («quiero comprarme una banda»). */
+    const suelto = f => f.tipo !== 'cambia' && f.tipo !== 'pide' || !!(f.no & 24) && !r('\\b' + PIDE + '\\b').test(f.t.replace(PLAN, ' ').replace(DESEO, ' ')) && !f.cambia || !!(f.no & 4) && !!(f.no & 1) || !!f.cambia && !!(f.no & 6) && r('\\b(?:me|nos|se|le) (?:quita|saca|cambia|cambiar de)\\b').test(f.t) && !/\b(?:primer|segund|tercer|cuart|quint|sext|septim|octav|ultim|ejercicio|por )/.test(f.t);
+    // «si tuviera mancuernas», sin más, es una frase a medio decir: se queda con la pregunta de siempre. Lo mismo el puro deseo de tener algo.
+    if (frases.some(f => f.no & 15) && !/^(?:y )?si (?:yo )?[a-z]+(?:iera|iese|ara)(?: [a-z]+){0,4}$/.test(plano) && !/[?¿]/.test(String(texto)) && !/\b(?:que|como|cual(?:es)?|cuanto|con que|por cual) (?:(?:me|nos) )?(?:hago|hacemos|hacer|uso|usamos|puedo|podemos|podria|conviene|convendria|propones|recomiendas|sugieres|aconsejas|das|armas|pones|preparas|ofreces|toca|tocaria|sirve|serviria|pongo a)\b/.test(plano.replace(/\b(?:vemos|ver|veremos|vamos viendo|pensamos|buscamos|conversamos|hablamos|decidimos|definimos|digo|dices|cuento)(?: (?:de|sobre))? (?:que|como|cual|con que) /g, ' ')) && !frases.some(f => f.tipo === 'pregunta' && !(f.no & 4)) && frases.every(suelto) && !MALESTAR.test(plano.replace(/\b(?:ando|estoy|me faltan?) (?!mal\b)/g, ' ')) && frases.some(f => f.no && DEL_TEMA(f.t)) && !frases.some(f => DEL_TEMA(f.real))) return fin('conversar', null, true);
     // Una pregunta no pide cambios, salvo que además venga un pedido con su verbo de cambiar.
     if (frases.some(f => f.tipo === 'pregunta') && !pedidos.some(f => f.tipo === 'cambia')) {
       const q = frases.find(f => f.tipo === 'pregunta').t, ns = nombresEn(pool, q, h.circuito), l = lugaresEn(q, n).pos;
@@ -1863,7 +2080,7 @@
       return fin('no_entendido', { falta: AHORA, cuales: Object.assign(ordenVacia().cuales, ps.length && ps.length < 3 ? { modo: 'posiciones', posiciones: ps } : {}) }, true);
     }
     // Lo que dice que NO quiere, dicho aparte del cambio: «no quiero barra, cambia el segundo», «cambia el segundo pero no por uno de piernas».
-    const saca = x => separaNegado(pool, h, conf, x).t, negados = frases.filter(f => f.tipo === 'otra' && !/\b(?:tod[oa]s?|resto|demas|circuito)\b.*\b(?:menos|salvo|excepto)\b/.test(f.t)).map(f => separaNegado(pool, h, conf, f.t.replace(ZONA_HOMBRO, ' '))).filter(x => x.hay);
+    const saca = x => separaNegado(pool, h, conf, x).t, negados = frases.filter(f => f.tipo === 'otra' && !/\b(?:tod[oa]s?|resto|demas|circuito)\b.*\b(?:menos|salvo|excepto)\b/.test(f.t)).map(f => separaNegado(pool, h, conf, f.real.replace(ZONA_HOMBRO, ' '))).filter(x => x.hay);
     noEx = negados.reduce((a, x) => juntaEx(a, x.ex), NADA_EXCLUIDO()); noNada = negados.some(x => x.nada);
     // Una rutina guarda también lo que negó en la misma frase («una rutina sin barra»); «sin implementos» deja fuera los que tiene.
     exRutina = frases.filter(f => f.tipo === 'pide').map(f => separaNegado(pool, h, conf, f.t)).concat(negados).reduce((a, x) => juntaEx(a, x.nada ? juntaEx(x.ex, { grupos: [], implementos: conf.filter(i => i !== 'mat' && i !== 'peso_corporal'), ejercicios: [] }) : x.ex), NADA_EXCLUIDO());
@@ -1878,20 +2095,20 @@
     const TIENE = /\b(?:tengo|hay|traje|tenemos|cuento con|ando con|estoy con|me queda[n]?|consegui|compre|solo con)\b/, soloEsos = r('\\bsolo\\b|\\bestoy en\\b|\\b(?:hotel|gimnasio|gym|parque|plaza|oficina|edificio)\\b|\\bnada mas\\b|\\bno ?mas\\b');
     const tengo = [], noTengo = []; let nadaDe = false;
     otras.forEach(f => {
-      const si = sinImplementos(f.t);
+      const si = sinImplementos(f.real);
       if (si === 'todo') { nadaDe = true; return; }
     });
     // Lo que contó en pasado cuenta solo si es conseguir o perder: «me compré una banda», «se me rompió la silla».
     const deApp = (Array.isArray(e.implementos) ? e.implementos : []).filter(i => typeof i === 'string' && pool.IMPLEMENTOS.some(x => x.id === i)), CONSIGUE = r('\\b(?:compr(?:e|amos)|consegui|conseguimos|arrende|me (?:regalaron|prestaron|pasaron|dieron|trajeron|llego|llegaron)|' + V_PERDIDA + '|vendi|preste)\\b');
     const idDe = (id, propio) => id === '?barra' ? (propio && (deApp.filter(b => BARRAS.includes(b)).length === 1 ? deApp.find(b => BARRAS.includes(b)) : /\b(?:parque|plaza)\b/.test(plano) && 'barras_plaza')) || cualBarra(pool, h, conf, true) : id === '?pesas' ? (propio ? 'mancuernas' : null) : id[0] === '?' ? null : id;
-    const dec = declaraEn(frases.filter(f => (f.tipo === 'otra' && sinImplementos(f.t) !== 'todo') || (f.tipo === 'pasada' && CONSIGUE.test(f.t))).map(f => f.t).join(' , '), deApp, idDe, plano, frases.every(f => f.tipo === 'otra' || cortesia(f.t)), /[?¿]/.test(String(texto)));
+    const dec = declaraEn(frases.filter(f => (f.tipo === 'otra' && sinImplementos(f.real) !== 'todo') || (f.tipo === 'pasada' && CONSIGUE.test(f.real))).map(f => f.real).filter(Boolean).join(' , '), deApp, idDe, plano, frases.every(f => f.tipo === 'otra' || cortesia(f.t)), /[?¿]/.test(String(texto)));
     tengo.push(...dec.si); noTengo.push(...dec.no);
     // V18-3d: «saca la silla» es dejar de contar con ella, no cambiar un ejercicio. Con otro pedido al lado, solo si hoy ningún ejercicio la usa; y lo que no se hizo se avisa.
-    const quita = new Map(pedidos.map(f => [f, dejaDeUsar(pool, h, conf, f.t, idDe, f.tipo === 'cambia')]).filter(y => y[1].length)), soloQuita = pedidos.every(f => quita.has(f));
+    const quita = new Map(pedidos.map(f => [f, dejaDeUsar(pool, h, conf, f.real, idDe, f.tipo === 'cambia')]).filter(y => y[1].length)), soloQuita = pedidos.every(f => quita.has(f));
     if (!soloQuita) [...quita].forEach(([f, ids]) => { if (f.tipo === 'pide' || ids.some(i => resolverCuales(pool, h, { modo: 'implemento', implemento: i }).length)) quita.delete(f); });
     quita.forEach(ids => noTengo.push(...ids)); if (quita.size) for (let k = pedidos.length - 1; k >= 0; k--) if (quita.has(pedidos[k])) pedidos.splice(k, 1);
     // «No quiero usar la silla» sin más pedidos. Con un pedido al lado sigue siendo una condición de ese pedido, no del inventario.
-    if (!pedidos.length && otras.every(f => dejaDeUsar(pool, h, conf, f.t, idDe, false).length || !(x => x.minutos || x.foco.length)(intencionLocal(f.t)))) otras.forEach(f => noTengo.push(...dejaDeUsar(pool, h, conf, f.t, idDe, false)));
+    if (!pedidos.length && otras.every(f => dejaDeUsar(pool, h, conf, f.real, idDe, false).length || !(x => x.minutos || x.foco.length)(intencionLocal(f.t)))) otras.forEach(f => noTengo.push(...dejaDeUsar(pool, h, conf, f.real, idDe, false)));
     if (nadaDe) noTengo.push(...conf.filter(i => i !== 'peso_corporal'));
     o.implementos = { tengo: unicos(tengo), no_tengo: unicos(noTengo).filter(i => i !== 'peso_corporal'), solo_esos: nadaDe || (tengo.length > 0 && soloEsos.test(plano)) };
     if (o.implementos.no_tengo.length === 1 && !previo.implemento) previo.implemento = o.implementos.no_tengo[0];
@@ -1979,7 +2196,7 @@
       return fin('cambiar_ejercicios', { cuales: c.c.cuales, por, zonas, queda: queda || utiles.some(y => y.c.varios), rutina: Object.assign(o.rutina, otraCosa || {}, { cuando: utiles.some(y => y.dia) || frases.some(f => f.dia && f.tipo === 'otra') ? 'otro_dia' : '' }) });
     }
     // «menos repeticiones en la sentadilla», «agrega un ejercicio»: el motor no hace eso, y no es ni un cambio ni otra rutina.
-    if (!hayDur && (cambios.some(c => c.ajeno) || (pend && OBJETO_AJENO.test(pend.t.replace(/^(?:(?:mas|menos|otr[oa]s?|un|una|\d+) )+/, '')) && !/\b(?:rutina|sesion|minutos?)\b/.test(plano)) || (!pedidos.some(f => f.tipo === 'cambia') && /\b(?:agreg\w+|sum(?:a|ame|ale|ar)|anad\w+)\b|\bmas ejercicios\b/.test(plano)))) return fin('no_entendido', null, true);
+    if (!hayDur && (cambios.some(c => c.ajeno) || (pend && OBJETO_AJENO.test(pend.t.replace(/^(?:(?:mas|menos|otr[oa]s?|un|una|\d+) )+/, '')) && !/\b(?:rutina|sesion|minutos?)\b/.test(plano) && !/^(?:solo )?(?:una|\d+) horas?\b/.test(pend.t)) || (!pedidos.some(f => f.tipo === 'cambia') && /\b(?:agreg\w+|sum(?:a|ame|ale|ar)|anad\w+)\b|\bmas ejercicios\b/.test(plano)))) return fin('no_entendido', null, true);
     if (pideDur && pend && comoRutina(pend) && leerDuracion(pool, h, pend.t) === null) return fin('armar_rutina', { rutina: Object.assign({}, comoRutina(pend), pideDur.d, { cuando: 'hoy', duda: 'otra' }) }, true);   // «déjala en 20 y dame una de brazos»
     // «Tengo poco tiempo, dame espalda 20 minutos»: el tiempo es el motivo de la rutina. Sin minutos no se sabe si quiere acortar o cambiar: se pregunta.
     const corto = hayDur && !hayDur.minutos && !pideDur && pend && !pend.dia && intencionLocal(numerosEnCifras(quitarImplementos(pend.t)));
@@ -2007,7 +2224,7 @@
     if (quejas.length === 1 && !RUT.test(plano)) return fin('cambiar_ejercicios', { cuales: quejas[0].cuales, por: Object.assign(ordenVacia().por, { cortado: true }) });
 
     /* 4) Rutina nueva, implementos, charla. */
-    const vivo = frases.filter(f => f.tipo !== 'pasada' && f.tipo !== 'negada').map(f => f.t).join(' , '), cifras = numerosEnCifras(frases.filter(f => f.tipo !== 'pasada' && f.tipo !== 'negada').map(f => saca(f.t).trim()).filter(Boolean).join(' , ')), bruto = /\b(\d{2,3})\b(?! ?(?:kg|kilo|rep|seg|series?))/.exec(cifras), it = intencionLocal(cifras), pd = pedidoRutina(cifras, it.minutos || (it.foco.length && bruto && +bruto[1] >= 10 && +bruto[1] <= 180 ? +bruto[1] : null));
+    const vivo = frases.filter(f => f.tipo !== 'pasada' && f.tipo !== 'negada').map(f => f.t).join(' , '), cifras = numerosEnCifras(frases.filter(f => f.tipo !== 'pasada' && f.tipo !== 'negada').map(f => saca(f.t).trim()).filter(Boolean).join(' , ')).replace(r('\\b(' + PIDE + '|prepara\\w*|arma\\w*) una hora\\b(?! y )', 'g'), '$1 60 minutos'), bruto = /\b(\d{2,3})\b(?! ?(?:kg|kilo|rep|seg|series?))/.exec(cifras), it = intencionLocal(cifras), pd = pedidoRutina(cifras, it.minutos || (it.foco.length && bruto && +bruto[1] >= 10 && +bruto[1] <= 180 ? +bruto[1] : null));
     const declara = o.implementos.tengo.length || o.implementos.no_tengo.length || o.implementos.solo_esos;
     // «Tengo solo 10 minutos»: menos de lo que dura la rutina más corta que se puede armar. Se ofrece acortar lo de hoy.
     const pocos = /\b(\d{1,2}) ?min/.exec(cifras.replace(/\b(cinco|ocho|diez|doce)(?= min)/g, m => String(NUM_PAL[m] || 12))); if (!pd.otroDia && !cambios.length && !it.foco.length && !(it.minutos >= MIN_MIN) && pocos && +pocos[1] > 0 && +pocos[1] < MIN_MIN && (TIENE.test(vivo) || pd.pide)) return fin('armar_rutina', { rutina: { grupos: [], minutos: 0, cuando: 'hoy', ajuste: 'acortar', duda: 'pocos' } });
@@ -2047,7 +2264,7 @@
   }
   function textoDestino(pool, por, n) {
     if (por.ejercicio) return nomEj(pool, por.ejercicio); const s = n > 1 ? 's' : '', x = [];
-    if (por.grupos.length) x.push('de ' + nomFocos(por.grupos));
+    if (conM(por)) x.push('de ' + nomMusc(por.musculos) + (por.grupos.length ? ' o de ' + nomFocos(por.grupos) : '')); else if (por.grupos.length) x.push('de ' + nomFocos(por.grupos));
     if (por.criterio === 'mas_facil' || por.criterio === 'mas_dificil') x.push(n > 1 ? NOM_CRIT[por.criterio].replace(/l$/, 'les') : NOM_CRIT[por.criterio]);
     if (por.con_implemento) x.push(por.con_implemento === 'peso_corporal' ? 'sin implementos' : 'con ' + nomImplM(pool, por.con_implemento));
     if (por.sin_implemento) x.push('sin ' + unicos([por.sin_implemento, ...por.excluye.implementos.filter(i => i !== 'peso_corporal')]).map(i => nomImplM(pool, i)).join(' ni '));
@@ -2096,7 +2313,7 @@
       if (x.cuando === 'otro_dia' || !(cambia ? otra || x.ajuste : arma && x.ajuste && x.duda === 'otra' && x.grupos.length + (o.rutina.minutos ? 1 : 0))) return null;
       const min = x.minutos ? minTxt(x.minutos) : '', aj = !x.ajuste ? null : { t: x.ajuste === 'dejar_en' ? 'dejar lo de hoy en ' + (min || 'otro tiempo') : (x.ajuste === 'acortar' ? 'acortar' : 'alargar') + ' lo de hoy' + (min ? ' ' + min : ''), p: { intencion: 'armar_rutina', rutina: { grupos: [], duda: x.duda === 'en' ? 'en' : '' } } };
       const ru = { t: (x.grupos.length ? 'una rutina de ' + nomFocos(x.grupos) : 'otra rutina') + (min && !aj ? ' de ' + min : ''), p: { intencion: 'armar_rutina', rutina: aj ? { ajuste: '', duda: '', minutos: 0 } : { duda: '' } } };
-      const ps = resolverCuales(pool, h, o.cuales), por = o.por, cb = { t: 'cambiar ' + (ps.length ? textoCuales(pool, h, o, ps) : o.cuales.ausente ? nomEj(pool, o.cuales.ausente) : 'un ejercicio') + (por.cortado || !(por.grupos.length || por.con_implemento || por.sin_implemento || por.criterio || por.ejercicio) ? '' : ' por ' + textoPor(pool, por, ps.length)), p: { rutina: VACIA } };
+      const ps = resolverCuales(pool, h, o.cuales), por = o.por, cb = { t: 'cambiar ' + (ps.length ? textoCuales(pool, h, o, ps) : o.cuales.ausente ? nomEj(pool, o.cuales.ausente) : 'un ejercicio') + (por.cortado || !(conM(por) || por.grupos.length || por.con_implemento || por.sin_implemento || por.criterio || por.ejercicio) ? '' : ' por ' + textoPor(pool, por, ps.length)), p: { rutina: VACIA } };
       const van = cambia ? [aj || ru, cb] : [aj, ru], SIN = Object.assign(ordenVacia(), { por: Object.assign(ordenVacia().por, { excluye: ex }) }), mayus = s => s[0].toUpperCase() + s.slice(1);
       return preg('que_hacer', 'Me pediste dos cosas: ' + van[0].t + ' y ' + van[1].t + '. ¿Cuál hago?', [...van.map(y => ({ t: mayus(y.t), parche: Object.assign({ queda: false }, y.p, y === cb ? {} : { cuales: SIN.cuales, por: SIN.por }) })), { t: 'Nada, sigue igual', parche: { intencion: 'conversar', queda: false } }]);
     }
@@ -2161,7 +2378,7 @@
       if (o.rutina.cuando === 'otro_dia') return info('Los cambios valen solo por hoy, así que no cambié nada. Ese día me lo pides.', 'Quieres cambiar ejercicios otro día.');
       if (!n) return info('Hoy no hay ejercicios con número que cambiar. ' + NADA, 'Quieres cambiar ejercicios.');
       const c = o.cuales, boton = p => ({ t: p + '. ' + nomEj(pool, h.circuito[p - 1]), parche: { cuales: { modo: 'posiciones', posiciones: [p], opciones: [], duda: '', ausente: '' } } }), por = o.por;
-      const destino = por.cortado || !(por.grupos.length || por.con_implemento || por.sin_implemento || por.criterio || por.ejercicio) ? pero : ' por ' + textoPor(pool, por, 1);
+      const destino = por.cortado || !(conM(por) || por.grupos.length || por.con_implemento || por.sin_implemento || por.criterio || por.ejercicio) ? pero : ' por ' + textoPor(pool, por, 1);
       if (c.modo === 'ninguno') {
         const hay = 'Hoy hay ' + n + (n === 1 ? ' ejercicio con número' : ' ejercicios con número'), cual = '¿Cuál cambio' + destino + '?';
         const texto = c.ausente ? nomEj(pool, c.ausente) + ' no está hoy. ' + cual : c.duda === 'medio' ? 'Hoy hay ' + n + ': no hay uno al medio. ' + cual : c.duda === 'rango' ? hay + '. ' + cual : c.duda === 'nombre' || c.duda === 'cantidad' ? (c.opciones.length === 1 && c.duda === 'nombre' ? 'Entendí ' + textoCuales(pool, h, { cuales: { modo: 'posiciones' } }, c.opciones) + ', pero no cuál era el otro. ' : c.opciones.length > 1 ? 'Hoy hay ' + c.opciones.length + ' que calzan con lo que dijiste. ' : '') + cual : cual;
@@ -2175,10 +2392,10 @@
       const zonas = unicos([...o.zonas, ...(Array.isArray(cx.zonas) ? cx.zonas : [])]);
       // Cambiar «los de kettlebell» por otros de kettlebell no es lo que pidió, salvo que lo diga.
       const propio = c.modo === 'implemento' && c.implemento !== 'peso_corporal' ? c.implemento : '';
-      const prueba = x => reemplazarVarios(pool, pf, conf, h, { posiciones: ps, foco: x.grupos, con: x.con_implemento, sin: x.sin_implemento || (propio && x.con_implemento !== propio ? propio : ''), criterio: x.criterio, ejercicio: x.ejercicio, zonas, evitar: exIds });
+      const prueba = x => reemplazarVarios(pool, pf, conf, h, { posiciones: ps, foco: x.grupos, musculos: x.musculos, con: x.con_implemento, sin: x.sin_implemento || (propio && x.con_implemento !== propio ? propio : ''), criterio: x.criterio, ejercicio: x.ejercicio, zonas, evitar: exIds });
       const pedido = textoCuales(pool, h, o, ps, true), cualCambio = '¿Por ' + (ps.length > 1 ? 'cuáles' : 'cuál') + ' cambio ' + cuales + '?';
       const hoyEs = c.modo === 'posiciones' ? '' : (ps.length > 1 ? ': hoy son ' : '. Hoy es uno solo: ') + yLista(ps.map(p => p + '. ' + nomEj(pool, h.circuito[p - 1])));
-      const LIMPIO = { grupos: [], con_implemento: '', sin_implemento: '', criterio: '', ejercicio: '', opciones: [], cortado: false }, pasa = x => ({ por: Object.assign({}, LIMPIO, x) });
+      const LIMPIO = { grupos: [], con_implemento: '', sin_implemento: '', criterio: '', ejercicio: '', opciones: [], cortado: false, musculos: [] }, pasa = x => ({ por: Object.assign({}, LIMPIO, x) });
       // Si dijo qué no quiere, se ofrecen grupos que sí se pueden.
       const otrosGrupos = () => ex.grupos.length || ex.ejercicios.length ? pool.FOCOS.filter(f => f !== 'cuerpo_completo' && !ex.grupos.includes(f) && prueba(Object.assign({}, LIMPIO, { grupos: [f] })).items.length).slice(0, 3).map(f => ({ t: 'De ' + nomFocos([f]), x: { grupos: [f] } })) : [];
       const salidas = () => [{ t: 'Sin implementos', x: { con_implemento: 'peso_corporal' } }, ...(ex.grupos.length || ex.ejercicios.length ? [] : conf).filter(i => i !== 'peso_corporal' && i !== 'mat' && i !== propio).slice(0, 3).map(i => ({ t: 'Con ' + nomImplM(pool, i), x: { con_implemento: i } })), ...otrosGrupos(), { t: ps.length > 1 ? 'Parecidos, elige tú' : 'Uno parecido, elige tú', x: { criterio: 'parecido' } }]
@@ -2247,7 +2464,7 @@
   }
   const RUTINA_DICHA = /\b(?:rutina|sesion|entrenamiento)\b/;
 
-  const MOTOR = { validarOrden, resolverCuales, reemplazarVarios, ajustarDuracion, duracionHoy, claveFonetica, corregirDictado, implementosEn, ordenLocal, planear, aplicarParche, responderPregunta, queCambio, peorTexto, pedidoRutina, tramoDolor, quitarRoto, numerosEnCifras, nivelAlarma, respuestaDuda, quitarImplementos, sinImplementos, separarPedido, rutinaDeHoy, hayMarcas, marcarFuera, pideAlta, esAvisoNuevo, contarSeries, siNo, TOL_SEG, MIN_MIN, MAX_MIN, confirmadosValidos, motivoRechazo, candidatos, duracion, armar, revalidar, aplicarRespuesta, prompt, promptFoto, filtrarReconocidos, intencionLocal, avance, fechaLocal, ZONAS, cargaZona, reemplazar, sanearCambio, nivelDe, regresion, reglaDolor, hablaDeDolor, numeroDolor, senalAlarma, levantaAlarma };
+  const MOTOR = { validarOrden, resolverCuales, reemplazarVarios, ajustarDuracion, duracionHoy, claveFonetica, corregirDictado, implementosEn, ordenLocal, planear, aplicarParche, responderPregunta, queCambio, peorTexto, pedidoRutina, tramoDolor, quitarRoto, numerosEnCifras, nivelAlarma, respuestaDuda, quitarImplementos, sinImplementos: t => sinImplementos(conExcepcion(t)), conExcepcion, usarFichas, musculosEn, zonasDolor, dolorDicho, idsDeZonas, separarPedido, rutinaDeHoy, hayMarcas, marcarFuera, pideAlta, esAvisoNuevo, contarSeries, siNo, TOL_SEG, MIN_MIN, MAX_MIN, confirmadosValidos, motivoRechazo, candidatos, duracion, armar, revalidar, aplicarRespuesta, prompt, promptFoto, filtrarReconocidos, intencionLocal, avance, fechaLocal, ZONAS, cargaZona, reemplazar, sanearCambio, nivelDe, regresion, reglaDolor, hablaDeDolor, numeroDolor, senalAlarma, levantaAlarma };
   if (typeof module !== 'undefined' && module.exports) module.exports = MOTOR;
   else root.IARNOLD_MOTOR = MOTOR;
 })(typeof window !== 'undefined' ? window : globalThis);
